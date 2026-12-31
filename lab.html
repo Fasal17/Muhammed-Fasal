@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en" class="galaxy">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Security Lab · MF</title>
+    <link rel="stylesheet" href="assets/css/portfolio.css" />
+    <link rel="stylesheet" href="assets/experience/sky.css" />
+    <script defer src="assets/experience/lab.js"></script>
+  </head>
+  <body class="lab">
+    <main class="container">
+      <a href="./">← Portfolio</a>
+      <p class="eyebrow">MF / Interactive field notes</p>
+      <h1>Security <span>Lab</span></h1>
+      <p>
+        Three local simulations with fictional data. No scanning or live
+        findings.
+      </p>
+      <section id="privacy">
+        <h2>01 · Browser privacy</h2>
+        <p>
+          A fictional news page embeds a weather widget. Its third-party cookie
+          remembers a city across sites.
+        </p>
+        <label
+          ><input type="checkbox" checked id="block" /> Block third-party
+          cookies</label
+        >
+        <p id="cookie" role="status"></p>
+        <p>
+          Blocking limits cross-site tracking but may reset preferences. Which
+          cookie still works in this example?
+        </p>
+        <button id="first">News login</button
+        ><button id="third">Weather city</button>
+        <p id="check" role="status"></p>
+        <a href="#review">Next · Review ↓</a>
+      </section>
+      <section id="review">
+        <h2>02 · WebSafeScan</h2>
+        <p id="sample" role="status"></p>
+        <button id="step">Next stage</button>
+        <a href="#roles">Next · Permissions ↓</a>
+      </section>
+      <section id="roles">
+        <h2>03 · Access permissions</h2>
+        <label
+          >Compare roles
+          <select id="role">
+            <option>Guest</option>
+            <option>Editor</option>
+            <option>Accountant</option>
+          </select></label
+        >
+        <table>
+          <caption>
+            Read access
+          </caption>
+          <thead>
+            <tr>
+              <th>Document</th>
+              <th>Before</th>
+              <th>After</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+        <p id="summary" role="status"></p>
+        <p>Least privilege means granting only the access needed for a task.</p>
+        <a href="game.html">Launch quiz ↗</a>
+      </section>
+      <details>
+        <summary>Simulated terminal</summary>
+        <div id="commands"></div>
+        <form>
+          <label>MF $ <input autocomplete="off" maxlength="32" /></label
+          ><button>Run</button>
+        </form>
+        <p id="answer" role="status"></p>
+      </details>
+      <button onclick="location.assign('lab.html')">Reset lab</button>
+    </main>
+  </body>
+</html>

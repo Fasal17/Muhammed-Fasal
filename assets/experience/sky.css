@@ -1,0 +1,497 @@
+.galaxy {
+  --bg: #070d1a;
+  --surface: #111c30;
+  --accent: #58e0b2;
+  --text: #eff6ff;
+  --violet: #bca4ff;
+}
+html.galaxy[data-theme="light"] {
+  --accent: #006747;
+  --violet: #6642a8;
+}
+.galaxy body {
+  background:
+    radial-gradient(ellipse 46% 540px at 78% 370px, #8650ef29, transparent),
+    var(--bg);
+}
+.galaxy .hero {
+  isolation: isolate;
+  position: relative;
+  background: transparent;
+}
+.hero:before,
+.lab:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(1px 1px at 80% 17%, var(--violet), transparent) 0 0/133px
+      117px,
+    radial-gradient(2px 2px at 90% 60%, var(--accent), transparent) 0 0/211px
+      199px,
+    radial-gradient(1px 1px at center, currentColor, transparent) 0 0/71px 93px;
+  mask-image: linear-gradient(90deg, #0002 32%, black 80%);
+}
+.galaxy .image-frame {
+  position: relative;
+  aspect-ratio: auto;
+  overflow: visible;
+  padding: 7px;
+  background: var(--surface);
+  border-radius: 4px;
+  box-shadow: 0 0 80px #845cf32b;
+}
+.galaxy .image-frame img {
+  height: auto;
+  object-fit: contain;
+  border-radius: 0;
+  filter: none;
+}
+.galaxy .hero-image-wrap {
+  margin-top: 65px;
+  position: relative;
+}
+.orbit {
+  position: absolute;
+  top: -66px;
+  left: -10%;
+  width: 120%;
+  height: 140px;
+  pointer-events: none;
+}
+.orbit > span {
+  position: absolute;
+  inset: 0;
+  border-radius: 50% 50% 0 0/100% 100% 0 0;
+  border: 1px solid var(--violet);
+  border-bottom: 0;
+  mask-image: linear-gradient(black, transparent 95%);
+  box-shadow: 0 -8px 28px #9873ff29;
+}
+.orbit .star {
+  position: absolute;
+  pointer-events: auto;
+  left: 50%;
+  top: 0;
+  transform: translate(-50%, -50%);
+  color: var(--accent);
+  background: none;
+  border: 0;
+  font: 30px serif;
+  text-shadow: 0 0 18px currentColor;
+  cursor: pointer;
+}
+.orbit .star:first-of-type {
+  left: 14%;
+  top: 30%;
+}
+.orbit .star:last-of-type {
+  left: 86%;
+  top: 30%;
+}
+.star span {
+  display: none;
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 180px;
+  font:
+    13px/1.5 Manrope,
+    sans-serif;
+  background: var(--surface);
+  color: var(--text);
+  padding: 9px;
+  border: 1px solid var(--accent);
+  text-shadow: none;
+  border-radius: 10px;
+}
+.star:is(:hover, :focus) span {
+  display: block;
+}
+.star:first-of-type span {
+  transform: translateX(-20%);
+}
+.star:last-of-type span {
+  transform: translateX(-80%);
+}
+.galaxy button,
+.galaxy .button,
+.back-to-top,
+.dock button,
+.lab :is(a, button, input, select) {
+  min-width: 44px;
+  min-height: 44px;
+}
+.dock,
+.quick,
+.launch,
+.share {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font:
+    13px "DM Mono",
+    monospace;
+  color: var(--accent, #58e0b2);
+}
+.dock .guide,
+.launch a,
+.lab :is(button, select, input),
+.quick button {
+  font: inherit;
+  border: 1px solid var(--border, #456);
+  border-radius: 12px;
+  padding: 0 12px;
+  background: var(--surface, #111c30);
+  color: inherit;
+  cursor: pointer;
+}
+.dock .guide[aria-pressed="true"],
+.lab button:hover,
+.launch a:hover {
+  background: var(--accent, #58e0b2);
+  color: var(--bg, #070d1a);
+}
+.launch a,
+.quick a {
+  display: grid;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: none;
+}
+.galaxy .project-card {
+  background: linear-gradient(135deg, #997cff0c, transparent), var(--surface);
+  border-top: 2px solid var(--violet);
+}
+.galaxy .project-card.featured {
+  border-top-color: var(--accent);
+}
+.galaxy .project-card:before {
+  content: "◇";
+  font: 22px monospace;
+  color: var(--violet);
+  float: right;
+}
+.galaxy [data-category="tool"]:before {
+  content: "⌘";
+}
+.galaxy [data-category="lab"]:before {
+  content: "△";
+}
+.galaxy .dialog-close {
+  position: sticky;
+  top: 0;
+  float: right;
+  z-index: 2;
+  background: var(--surface);
+}
+.galaxy #certificate-image {
+  height: auto;
+  object-fit: contain;
+}
+.galaxy .reveal,
+.galaxy .hero-content > *,
+.galaxy .hero-image-wrap {
+  opacity: 1 !important;
+  animation: none !important;
+  transform: none !important;
+}
+.quiet,
+.quiet *,
+.quiet *:before,
+.quiet *:after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+.quiet .hero:before {
+  display: none;
+}
+:focus-visible {
+  outline: 3px solid var(--violet, #a78bfa) !important;
+  outline-offset: 3px;
+}
+.quick {
+  display: none;
+}
+@media (max-width: 1100px) {
+  .launch {
+    display: none;
+  }
+  .galaxy .hero-grid > * {
+    min-width: 0;
+  }
+}
+@media (max-width: 900px) {
+  .quick {
+    display: flex;
+    position: fixed;
+    bottom: 0;
+    inset-inline: 0;
+    z-index: 80;
+    background: var(--bg);
+    border-top: 1px solid var(--border);
+    justify-content: space-evenly;
+    padding: 6px 0 calc(6px + env(safe-area-inset-bottom));
+  }
+  .quick a {
+    min-width: 44px;
+    text-align: center;
+  }
+  .galaxy body {
+    padding-bottom: calc(66px + env(safe-area-inset-bottom));
+    overflow-wrap: anywhere;
+  }
+  .galaxy .back-to-top {
+    bottom: calc(70px + env(safe-area-inset-bottom));
+  }
+  .galaxy .hero-image-wrap {
+    width: min(70vw, 270px);
+  }
+  .galaxy .nav-links.open {
+    max-height: 65dvh;
+    overflow: auto;
+  }
+  .galaxy h1 {
+    font-size: min(13vw, 75px);
+  }
+  .galaxy .nav {
+    gap: 6px;
+  }
+  .galaxy .nav-actions {
+    gap: 5px;
+  }
+  .galaxy
+    :is(.two-column, .research-grid, .project-grid, .resume-panel, .hero-grid) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.lab main {
+  max-width: 740px;
+  padding-block: 40px;
+}
+.lab section,
+.lab details {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  margin: 24px 0;
+  padding: clamp(14px, 4vw, 36px);
+}
+.lab :is(a, summary) {
+  color: var(--accent);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+}
+.lab :is(button, input, select) {
+  margin: 5px;
+  max-width: 95%;
+  vertical-align: middle;
+  background: var(--bg);
+}
+.lab table {
+  width: 100%;
+  text-align: left;
+  margin-block: 20px;
+}
+.lab td {
+  border-top: 1px solid var(--border);
+  padding: 8px;
+}
+.lab h1 {
+  font-size: clamp(36px, 9vw, 80px);
+}
+#contact-content [data-new] :is(input, textarea, summary) {
+  font: inherit;
+  color: inherit;
+  background: var(--surface);
+  padding: 12px;
+  max-width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+#contact-content [data-new] label {
+  display: grid;
+  margin: 16px auto;
+  max-width: 500px;
+}
+html:not(.galaxy):has(#quiz-intro),
+body:has(#quiz-intro) {
+  overflow-x: clip;
+}
+body:has(#quiz-intro) :is(button, select) {
+  min-width: 44px;
+  min-height: 44px;
+}
+html.galaxy[data-theme="light"] .button:not(.button-outline) {
+  color: white;
+}
+html.galaxy[data-theme="dark"] {
+  --accent: #58e0b2;
+  --muted: #b2c1d6;
+}
+.galaxy .quick {
+  z-index: 100;
+}
+html.galaxy[data-theme="light"] {
+  --surface: #fff;
+  --muted: #40546b;
+  --bg: #f6f8fb;
+  --text: #142135;
+}
+.galaxy
+  :is(.skill-card, .project-card, .cert-card, .site-header, .brand, .button) {
+  transition-property: transform, box-shadow;
+}
+.galaxy .site-header {
+  background: var(--bg);
+}
+.galaxy .hero-role {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.galaxy .quick a {
+  min-height: 44px;
+}
+.galaxy .back-to-top:not(.visible) {
+  visibility: hidden;
+}
+@media (min-width: 901px) and (max-width: 1100px) {
+  .launch {
+    display: flex;
+  }
+  .launch a {
+    font-size: 12px;
+    padding: 0 6px;
+  }
+  .galaxy .nav {
+    gap: 10px;
+  }
+  .galaxy .nav-links {
+    gap: 12px;
+  }
+}
+@media (max-width: 900px) {
+  .galaxy .hero-role {
+    display: block;
+  }
+  .galaxy .hero-role i {
+    display: inline-block;
+    margin: 0 8px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+  .galaxy * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+.galaxy .orbit .star:focus-visible {
+  border-radius: 50%;
+}
+@media (min-width: 901px) {
+  .galaxy .hero-grid {
+    padding-bottom: 25px;
+  }
+}
+body:has(#quiz-intro) .cursor-dot,
+body:has(#quiz-intro) .cursor-ring {
+  display: none !important;
+}
+body:has(#quiz-intro) {
+  cursor: auto;
+}
+
+/* Keep the toggle width constant when the live actor replaces the icon. */
+.nav-actions .dock {
+  flex: none;
+  gap: 0;
+  white-space: nowrap;
+  position: relative;
+  --avatar: 44px;
+}
+.dock .guide {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 11px 0 0;
+  border-color: color-mix(in srgb, currentColor 38%, transparent);
+}
+.dock .guide[hidden],
+.mf-slot:empty {
+  display: none;
+}
+.guide:before {
+  content: "";
+  width: var(--avatar);
+  height: 34px;
+  background: center/contain no-repeat url(./mini.svg);
+}
+.dock:has(.mf-stowed) .guide:before {
+  display: none;
+}
+.dock:has(.mf-stowed) .guide {
+  border-left: 0;
+  border-radius: 0 12px 12px 0;
+}
+.dock .mf-slot:not(:empty) {
+  order: -1;
+  width: var(--avatar);
+  height: 44px;
+  background: var(--accent, #58e0b2);
+  border: 1px solid var(--accent, #58e0b2);
+  border-radius: 12px 0 0 12px;
+}
+body:has(#quiz-intro) .dock .guide[aria-pressed="true"] {
+  background: #58e0b2;
+  color: #070d1a;
+}
+@media (min-width: 901px) {
+  .galaxy .nav {
+    gap: clamp(8px, 1.1vw, 16px);
+  }
+  .galaxy .nav-links {
+    gap: clamp(9px, 1.2vw, 18px);
+  }
+}
+@media (min-width: 901px) and (max-width: 1110px) {
+  .galaxy .nav {
+    width: calc(100% - 24px);
+    gap: 8px;
+  }
+  .galaxy .nav-links {
+    gap: 9px;
+  }
+  .galaxy .nav-links a {
+    font-size: 12px;
+  }
+  .galaxy .nav-actions {
+    gap: 6px;
+  }
+  .galaxy .nav .button-small {
+    padding-inline: 9px;
+  }
+}
+@media (max-width: 900px) {
+  html.galaxy {
+    scroll-padding-block: 72px calc(72px + env(safe-area-inset-bottom));
+  }
+}
+@media (max-width: 360px) {
+  .dock .guide {
+    font-size: 12px;
+    padding-right: 6px;
+  }
+  .navbar,
+  .navbar .nav-actions {
+    gap: 4px;
+  }
+}
