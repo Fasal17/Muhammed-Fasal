@@ -21,8 +21,8 @@ jobs:
           node-version: "24"
       - run: |
           pip install -r private/requirements.txt playwright==1.62.0
-          python -m playwright install --with-deps chromium
-          npm install --prefix /tmp/qa axe-core@4.14.1
+          python -m playwright install --with-deps chromium firefox webkit
+          npm install --prefix /tmp/qa axe-core@4.14.1 web-vitals@6.2.3
       - run: |
           node scripts/validate-content.js
           mkdir /tmp/original
@@ -36,8 +36,13 @@ jobs:
           python qa/smoke.py http://127.0.0.1:8102/Muhammed-Fasal/
           python qa/interaction.py http://127.0.0.1:8103/
           python qa/failure.py http://127.0.0.1:8103/
+          for engine in chromium firefox webkit; do python qa/mobile.py "$engine"; done
           export DJANGO_SECRET_KEY="$(openssl rand -hex 48)"
           python qa/private_browser.py
+          STATION=http://127.0.0.1:8121 CONTACT=1 ANALYTICS=1 VITALS_DIR=/tmp/qa/node_modules/web-vitals python qa/build.py "$BASE" /tmp/with-signals
+          python -m http.server 8104 --bind 127.0.0.1 -d /tmp/with-signals &
+          TEST_SIGNALS=1 python qa/private_browser.py
+          PG_BIN="$(pg_config --bindir)" bash qa/postgres.sh
           cd private
           python manage.py makemigrations --check --dry-run
           python manage.py test

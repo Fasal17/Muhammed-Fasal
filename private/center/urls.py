@@ -1,5 +1,6 @@
 from django.urls import path
 from .services import comparisons
+from .monitor import alerts, poll_github
 from django.http import FileResponse
 from django.contrib.auth import authenticate, login, logout
 from django_otp import login as otp_login
@@ -34,7 +35,6 @@ from .services import (
     stats,
     pretty,
     media,
-    github,
     enabled,
     fingerprint,
     TASKS,
@@ -163,13 +163,8 @@ def dashboard(r, page="Overview"):
             logout(r)
             return redirect("/")
         if action == "refresh":
-            try:
-                github()
-            except Exception:
-                Check.objects.create(
-                    kind="GitHub",
-                    data={"error": "Unavailable. Check read access and retry."},
-                )
+            if poll_github(force=True) == "Rate limited":
+                return HttpResponse("Wait a minute before refreshing.", status=429)
             return redirect("/Deployment/")
         if action in ["archive", "tag"]:
             if not p.get("id", "").isdigit():
@@ -302,6 +297,7 @@ def dashboard(r, page="Overview"):
         files=list(media()) if page in ["Media", "Performance"] else [],
         checks=checks[:5],
         last=last,
+        alerts=alerts(last),
         expired=last and last.created < timezone.now() - timedelta(days=1),
         labs=Check.objects.filter(kind="Lab").order_by("-pk")[:6],
         ai=enabled(),
@@ -309,7 +305,7 @@ def dashboard(r, page="Overview"):
         jobs=Job.objects.order_by("-pk")[:30],
         reply=key.startswith("reply/"),
         prefs=json.loads(draft.body) if key == "appearance" and draft else DEFAULTS,
-        github=os.getenv("GH_READ_TOKEN") is not None,
+        github=bool(os.getenv("GH_READ_TOKEN")),
         analytics=configured("ANALYTICS"),
         contact=configured("CONTACT"),
         budget=os.getenv("AI_DAILY_USD", "Disabled"),

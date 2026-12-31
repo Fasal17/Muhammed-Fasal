@@ -1,13 +1,31 @@
+import time
+from django.db import close_old_connections
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 from datetime import timedelta
 from center.services import process
+from center.monitor import poll_github
 from center.models import Job, Counter, Metric, Audit, Check, Inquiry, Revision
 from django.contrib.sessions.models import Session
 
 
 class Command(BaseCommand):
+    def add_arguments(self, parser):
+        parser.add_argument(
+            "--watch",
+            action="store_true",
+            help="Run continuously with a minute between batches",
+        )
+
     def handle(self, **opts):
+        while True:
+            close_old_connections()
+            self.run_batch()
+            if not opts["watch"]:
+                return
+            time.sleep(60)
+
+    def run_batch(self):
         now = timezone.now()
         Counter.objects.filter(created__lt=now - timedelta(days=2)).delete()
         Session.objects.filter(expire_date__lt=now).delete()
@@ -24,6 +42,7 @@ class Command(BaseCommand):
         Job.objects.filter(
             status="Running", created__lt=now - timedelta(hours=1)
         ).update(status="Expired", excerpt="")
+        poll_github()
         for j in Job.objects.filter(status="Queued").order_by("pk")[:5]:
             active = Job.objects.filter(pk=j.pk, status="Running")
             if not Job.objects.filter(pk=j.pk, status="Queued").update(

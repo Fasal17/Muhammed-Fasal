@@ -80,6 +80,13 @@ with tempfile.TemporaryDirectory() as tmp:
                 assert p.evaluate("document.documentElement.scrollWidth<=innerWidth"), w
             p.click("[value=logout]")
             p.wait_for_selector("[name=otp]")
+        if os.getenv("TEST_SIGNALS"):
+            from center.models import Metric, Inquiry
+
+            assert Inquiry.objects.filter(email="qa@example.org").count() == 1
+            assert Metric.objects.filter(event="submission", count=1).exists()
+            assert Metric.objects.filter(event="project/hospital", count=1).exists()
+            print("Inquiry and opted-in project open persisted once")
     finally:
         server.terminate()
         server.wait()

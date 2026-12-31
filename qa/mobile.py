@@ -1,0 +1,56 @@
+"""Use only a local staging artifact. CDP mode uses an attached Android browser's real viewport."""
+
+import argparse
+import shutil
+from playwright.sync_api import sync_playwright
+
+parser = argparse.ArgumentParser()
+parser.add_argument("engine", choices=["chromium", "firefox", "webkit", "android"])
+options = parser.parse_args()
+base = "http://127.0.0.1:8103/"
+with sync_playwright() as pw:
+    if options.engine == "android":
+        browser = pw.chromium.connect_over_cdp("http://127.0.0.1:9311", timeout=10000)
+        page = browser.contexts[0].new_page()
+    else:
+        kwargs = (
+            {"executable_path": shutil.which("chromium")}
+            if options.engine == "chromium"
+            else {}
+        )
+        browser = getattr(pw, options.engine).launch(**kwargs)
+        page = browser.new_page(
+            viewport={"width": 390, "height": 844},
+            has_touch=True,
+            reduced_motion="reduce",
+        )
+    try:
+        page.set_default_timeout(8000)
+        page.route(
+            "**/*",
+            lambda r: r.continue_() if r.request.url.startswith(base) else r.abort(),
+        )
+        page.goto(base)
+        page.wait_for_selector(".star")
+        assert page.evaluate("navigator.maxTouchPoints>0")
+        print(
+            options.engine, browser.version, page.evaluate("[innerWidth,innerHeight]")
+        )
+        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+        page.locator(".quick button").tap()
+        page.wait_for_selector("#site-menu.open")
+        page.locator(".menu-toggle").tap()
+        page.locator(".star").nth(1).tap()
+        page.wait_for_selector("#project-dialog[open]")
+        assert page.inner_text("#dialog-title") == "WebSafeScan"
+        page.locator("#project-dialog .dialog-close").tap()
+        page.wait_for_selector("#project-dialog[open]", state="hidden")
+        page.wait_for_function("!location.search")
+        page.locator('.quick a[href="lab.html"]').tap()
+        page.wait_for_selector("#block")
+        page.locator("#block").tap()
+        assert "Weather city → allowed" in page.inner_text("#cookie")
+        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+        print("Menu, case, close, lab and privacy interaction passed")
+    finally:
+        page.close()

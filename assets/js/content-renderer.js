@@ -40,7 +40,7 @@
   function renderHeader(site) {
     document.documentElement.lang = site.language || 'en';
     const brand = document.querySelector('.brand');
-    if (brand) { brand.textContent = site.brandInitials || 'MF'; brand.setAttribute('aria-label', `${site.copyrightName || 'Home'}, home`); }
+    if (brand) { brand.textContent = site.brandInitials || 'MF'; brand.setAttribute('aria-label', `${brand.textContent} — ${site.copyrightName || 'Home'}, home`); }
     const nav = document.querySelector('.nav-links');
     if (!nav) return;
     nav.replaceChildren();

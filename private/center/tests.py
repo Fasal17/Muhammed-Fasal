@@ -186,3 +186,63 @@ class CenterTests(TestCase):
             with self.assertRaises(CommandError):
                 call_command("enroll")
         self.assertFalse(TOTPDevice.objects.exists())
+
+    def test_monitor_offline(self):
+        from .monitor import poll_github
+
+        with (
+            patch.dict(os.environ, {}, clear=True),
+            patch("center.monitor.github") as fetch,
+        ):
+            self.assertEqual(poll_github(), "Disconnected")
+            fetch.assert_not_called()
+
+    def test_monitor_redacts_and_throttles(self):
+        from .models import Check
+        from .monitor import poll_github, alerts
+        from urllib.error import HTTPError
+
+        failure = HTTPError(
+            "https://api.github.com", 403, "internal detail", None, None
+        )
+        with (
+            patch.dict(os.environ, {"GH_READ_TOKEN": "test-only"}),
+            patch("center.monitor.github", side_effect=failure) as fetch,
+        ):
+            self.assertEqual(poll_github(), "Unavailable")
+            self.assertEqual(poll_github(), "Current")
+            fetch.assert_called_once()
+        record = Check.objects.get()
+        self.assertNotIn("internal detail", str(record.data))
+        self.assertEqual(alerts(record), [record.data["error"]])
+        self.auth()
+        self.assertContains(
+            self.client.get("/"), "/Deployment/#check-" + str(record.pk)
+        )
+        self.assertContains(self.client.get("/Deployment/"), "Access denied")
+
+    def test_github_warning_rules(self):
+        from .models import Check
+        from .monitor import alerts
+
+        item = Check(
+            kind="GitHub",
+            data={
+                "workflows": [{"conclusion": "failure"}],
+                "deployments": [{"state": "failure"}],
+            },
+        )
+        self.assertEqual(len(alerts(item)), 3)
+
+    def test_daily_reservation(self):
+        from .services import daily_requests, reserve
+
+        with patch.dict(
+            os.environ,
+            dict(AI_INPUT_USD_M="1", AI_OUTPUT_USD_M="1", AI_DAILY_USD="0.0252"),
+        ):
+            self.assertEqual(daily_requests(), 1)
+            self.assertTrue(reserve())
+            self.assertFalse(reserve())
+            os.environ["AI_DAILY_USD"] = "NaN"
+            self.assertFalse(reserve())

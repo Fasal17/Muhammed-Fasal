@@ -1,5 +1,7 @@
 # Galaxy Hacker owner guide
 
+See [staging verification](STAGING.md) for updated provider checks, worker setup, TLS, backup and device testing.
+
 Use the existing checkout on `portfolio-v2-content-locked`. The public site runs independently. The private application needs its own host. The legacy Sveltia editor at `admin/` still targets main. Never use its save operation for these drafts.
 
 ## Run the public site
@@ -62,7 +64,7 @@ Install the optional vendor dependency outside the checkout with `npm install --
 
 Visitors opt in per page visit under Contact. The site sends coarse size groups, LCP, CLS, INP and selected action counts without profile IDs. Stopping disables further events. Contact submissions are saved separately and counted server-side after persistence when analytics is configured. Mail links and PDF clicks cannot prove receipt. Field reports use 7 or 30 UTC days including today and the preceding equal interval. Samples are event counts, not unique visitors. Treat public input as unverified. First retained observation can advance with retention. Percentiles require 20 samples per group. Import a local Lighthouse JSON file with `python manage.py import_lab /path/to/report.json`. Never infer field INP from lab blocking time.
 
-Deployment refresh fetches main workflows, latest job conclusions, recent github-pages deployments and comparison SHAs on demand. Raw build logs are excluded. Inspect failed jobs in GitHub. The dashboard marks cached checks older than 24 hours stale. A GitHub success status does not prove the public site still responds.
+Deployment refresh fetches main workflows, latest job conclusions, recent github-pages deployments and comparison SHAs on demand and through the worker about every 15 minutes. Raw build logs are excluded. Inspect failed jobs in GitHub. The dashboard marks cached checks older than 24 hours stale. A GitHub success status does not prove the public site still responds.
 
 AI receives selected public records or manually redacted inquiry excerpts and relevant aggregates for report tasks. Review before queueing. Treat output as untrusted. Provider storage is disabled on the request. Review provider retention terms separately. The worker reserves conservatively for 24,000 input and 1,200 output tokens per request. Configure provider-side limits as additional protection. Pricing changes, timeouts or malformed responses can affect actual billing and usage records. No provider is necessary for local editing.
 

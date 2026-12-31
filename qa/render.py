@@ -28,7 +28,11 @@ with sync_playwright() as pw:
 
         data = [capture("html")]
         if phase != "before":
-            Path("/tmp/current.json").write_text(json.dumps(data[0]))
+            # The only approved accessible-name addition is the visible monogram.
+            assert (
+                p.locator(".brand").get_attribute("aria-label")
+                == "MF — Muhammed Fasal, home"
+            )
         for el in p.locator(".project-card .case-study,.certificate").all():
             el.click()
             p.wait_for_selector("dialog[open]")
@@ -49,8 +53,10 @@ with sync_playwright() as pw:
         if phase == "before":
             file.write_text(json.dumps(data))
         else:
-            for i, (x, y) in enumerate(
-                zip(json.loads(file.read_text()), data, strict=True)
-            ):
+            expected = json.loads(file.read_text())
+            brands = [row for row in expected[0][1] if row[:2] == ["A", "MF"]]
+            assert len(brands) == 1 and brands[0][3] == "Muhammed Fasal, home"
+            brands[0][3] = "MF — " + brands[0][3]
+            for i, (x, y) in enumerate(zip(expected, data, strict=True)):
                 assert x == y, (i, str(x)[:100], str(y)[:100])
         print(phase, len(data), "snapshots")

@@ -1,5 +1,7 @@
 # Preservation and test report
 
+The following records the first implementation at 7791e47. See [follow-up verification](STAGING.md) for the authorized MF accessible-name addition, updated tests, live GitHub checks and isolated PostgreSQL results.
+
 Branch `portfolio-v2-content-locked` began at `ecc5f12b65534d06649c24482d5b6f29d7de1b78` with a clean checkout. The 98 original paths and SHA-256 values in [qa/base.sha](../qa/base.sha) were captured before development. No Git LFS pointers were found.
 
 **No original content, images, certificates, PDFs, résumé, personal details, project text, quiz data or original destinations changed.** No original paths were deleted, moved or renamed. Of 98 original files, 93 are byte-identical, including all 12 content documents, all 11 paths in assets/uploads, 28 JPEGs, four PNGs, one SVG, the PDF, quiz scripts, CMS configuration and original stylesheets. Counts overlap. The résumé SHA-256 is `b49e0751183da0092eeff05fc6f18df45ec9ab7e58537e761cdebe6d8d07800e`.

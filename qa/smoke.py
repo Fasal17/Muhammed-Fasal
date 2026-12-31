@@ -36,11 +36,11 @@ with sync_playwright() as pw:
                 if Path("/tmp/qa/node_modules/axe-core/axe.min.js").exists():
                     p.add_script_tag(path="/tmp/qa/node_modules/axe-core/axe.min.js")
                     p.wait_for_timeout(500)
-                    print(
-                        p.evaluate(
-                            "async()=> (await axe.run()).violations.map(v=>[v.id,v.nodes.length,v.nodes[0].target])"
-                        )
+                    issues = p.evaluate(
+                        "async()=> (await axe.run()).violations.map(v=>[v.id,v.nodes.length,v.nodes[0].target])"
                     )
+                    print("axe", p.locator("html").get_attribute("data-theme"), issues)
+                    assert not issues, issues
                 p.locator(".theme-toggle").click()
             p.evaluate(
                 "PortfolioRenderer.render(PortfolioContent);PortfolioRenderer.render(PortfolioContent)"
