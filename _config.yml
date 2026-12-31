@@ -1,0 +1,12 @@
+# GitHub Pages branch publishing. Only copy the validated site to this branch.
+exclude:
+  - README.md
+  - docs/
+  - scripts/
+  - qa/
+  - private/
+  - tools/
+  - node_modules/
+  - vendor/
+  - Gemfile
+  - Gemfile.lock

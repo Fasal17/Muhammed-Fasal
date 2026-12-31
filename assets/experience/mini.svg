@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 80">
+<defs><style>
+#blink:target~.head .eyes{transform:scaleY(.1);transform-origin:36px 33px}
+#wave:target~.arm,#celebrate:target~.arm{transform:rotate(-128deg);transform-origin:53px 57px}
+#point:target~.arm{transform:rotate(-64deg);transform-origin:53px 57px}
+#curious:target~.head{transform:rotate(10deg);transform-origin:center}
+#thoughtful:target~.arm{transform:rotate(125deg);transform-origin:53px 57px}
+#happy:target~.head .smile,#celebrate:target~.head .smile{stroke:white;stroke-width:3}
+#walk:target~.feet{transform:skewX(-5deg)}
+</style></defs>
+<g id="blink"/><g id="wave"/><g id="point"/><g id="curious"/><g id="thoughtful"/><g id="happy"/><g id="celebrate"/><g id="walk"/>
+<path class="feet" d="M20 75h12m9 0h12" stroke="#a78bfa" stroke-width="8"/>
+<path fill="#151923" stroke="#8896b1" d="M11 68Q9 50 34 48Q61 47 59 70H16Z"/>
+<path fill="#333d52" d="M24 49l3 12 9-6 8 6 4-12"/>
+<text x="38" y="67" fill="#58e0b2" font-size="8" font-weight="bold">MF</text>
+<g class="arm"><path d="M53 57l6 10" stroke="#212a39" stroke-width="10"/><circle cx="60" cy="69" r="5" fill="#c78354"/></g>
+<g class="head">
+<path fill="#d89262" stroke="#582f26" d="M14 20Q36 4 57 20V36Q55 51 36 55Q13 52 14 32Z"/>
+<path fill="#10131e" stroke="#495373" d="M14 34Q6 26 10 20Q1 14 14 10Q11 1 24 6Q30-3 38 5Q50-2 52 9Q69 8 60 20L56 32L51 17Q39 25 32 19Q21 28 18 21Z"/>
+<path d="M21 28q5-4 11 0m8 0q6-4 11 0M27 43q9-6 18 0" stroke="#241820" stroke-width="3" fill="none"/>
+<g class="eyes" fill="#151321"><circle cx="27" cy="33" r="3"/><circle cx="45" cy="33" r="3"/></g>
+<path class="smile" d="M31 45q5 3 10 0" stroke="#743721" fill="none"/>
+<path d="M30 49q6 2 12 0l-2 5h-8" fill="#251b20"/></g></svg>

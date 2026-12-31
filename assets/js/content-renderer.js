@@ -40,7 +40,7 @@
   function renderHeader(site) {
     document.documentElement.lang = site.language || 'en';
     const brand = document.querySelector('.brand');
-    if (brand) { brand.textContent = site.brandInitials || 'MF'; brand.setAttribute('aria-label', `${site.copyrightName || 'Home'}, home`); }
+    if (brand) { brand.textContent = site.brandInitials || 'MF'; brand.setAttribute('aria-label', `${brand.textContent} — ${site.copyrightName || 'Home'}, home`); }
     const nav = document.querySelector('.nav-links');
     if (!nav) return;
     nav.replaceChildren();
@@ -64,7 +64,13 @@
     (profile.socialLinks || []).filter((item) => item.published !== false).forEach((item) => { const link = appendLink(social, item.label, item.url, '', { external: true }); if (link) link.append(document.createTextNode(' '), el('span', '', '↗')); });
     target.append(eyebrow, heading, role, el('p', 'hero-summary', profile.shortDescription), actions, social);
     const image = document.querySelector('#hero-image');
-    if (image && profile.profileImage) { image.src = assetUrl(profile.profileImage); image.alt = profile.profileImageAlt || profile.fullName || ''; }
+    if (image && profile.profileImage) {
+      const url = assetUrl(profile.profileImage);
+      const source = image.closest('picture[data-original]')?.querySelector('source');
+      if (source && new URL(source.srcset, document.baseURI).href !== new URL(url, document.baseURI).href) source.srcset = url;
+      image.src = url;
+      image.alt = profile.profileImageAlt || profile.fullName || '';
+    }
     const caption = document.querySelector('#hero-caption'); if (caption) caption.replaceChildren(el('span'), document.createTextNode(` ${profile.availability || ''}`));
     const tools = document.querySelector('#tool-strip'); if (tools) { tools.replaceChildren(); (profile.tools || []).forEach((tool) => tools.append(el('span', '', tool))); }
   }
@@ -105,7 +111,7 @@
   function renderProjects(data) {
     const target = document.querySelector('#projects-content'); if (!target || !setSectionVisibility(target, data)) return; target.replaceChildren(sectionHeader(data));
     const filters = el('div', 'filters'); filters.setAttribute('role', 'group'); filters.setAttribute('aria-label', 'Filter projects'); const all = el('button', 'filter active', 'All'); all.type = 'button'; all.dataset.filter = 'all'; filters.append(all); (data.categories || []).forEach((category) => { const button = el('button', 'filter', category.label); button.type = 'button'; button.dataset.filter = category.id; filters.append(button); });
-    const grid = el('div', 'project-grid'); sorted(data.items).forEach((item) => { const card = el('article', `project-card${item.featured ? ' featured' : ''}`); card.dataset.category = item.category; if (item.image) { const image = el('img', 'project-image'); image.src = assetUrl(item.image); image.alt = item.imageAlt || `${item.title} project preview`; image.loading = 'lazy'; image.addEventListener('error', () => image.remove()); card.append(image); } card.append(el('p', 'card-kicker', item.categoryLabel || item.category), el('h3', '', item.title), el('p', '', item.shortDescription)); const tags = el('div', 'tags'); (item.technologies || []).forEach((tag) => tags.append(el('span', '', tag))); card.append(tags); const footer = el('div', 'card-footer'); const hasDialog = (item.caseStudy && Object.values(item.caseStudy).some(Boolean)) || item.additionalImages?.length; if (hasDialog) { const button = el('button', 'text-link case-study', item.id === 'quiz' ? 'Details ' : 'View case study '); button.type = 'button'; button.dataset.projectId = item.id; button.append(el('span', '', '→')); footer.append(button); } if (item.githubUrl) { const link = appendLink(footer, 'GitHub ↗', item.githubUrl, 'text-link', { external: true }); if (link) link.textContent = 'GitHub ↗'; } if (item.liveUrl) { const link = appendLink(footer, item.id === 'quiz' ? 'Launch quiz ' : 'Live demo ↗', item.liveUrl, 'text-link'); if (link && item.id === 'quiz') link.append(el('span', '', '→')); } card.append(footer); grid.append(card); }); target.append(filters, grid); window.PortfolioContent.projects = data.items || [];
+    const grid = el('div', 'project-grid'); sorted(data.items).forEach((item) => { const card = el('article', `project-card${item.featured ? ' featured' : ''}`); card.dataset.category = item.category; if (item.image) { const image = el('img', 'project-image'); image.src = assetUrl(item.image); image.alt = item.imageAlt || `${item.title} project preview`; image.loading = 'lazy'; image.addEventListener('error', () => image.remove()); card.append(image); } card.append(el('p', 'card-kicker', item.categoryLabel || item.category), el('h3', '', item.title), el('p', '', item.shortDescription)); const tags = el('div', 'tags'); (item.technologies || []).forEach((tag) => tags.append(el('span', '', tag))); card.append(tags); const footer = el('div', 'card-footer'); const hasDialog = (item.caseStudy && Object.values(item.caseStudy).some(Boolean)) || item.additionalImages?.length; if (hasDialog) { const button = el('button', 'text-link case-study', item.id === 'quiz' ? 'Details ' : 'View case study '); button.type = 'button'; button.dataset.projectId = item.id; button.append(el('span', '', '→')); footer.append(button); } if (item.githubUrl) { const link = appendLink(footer, 'GitHub ↗', item.githubUrl, 'text-link', { external: true }); if (link) link.textContent = 'GitHub ↗'; } if (item.liveUrl) { const link = appendLink(footer, item.id === 'quiz' ? 'Launch quiz ' : 'Live demo ↗', item.liveUrl, 'text-link'); if (link && item.id === 'quiz') link.append(el('span', '', '→')); } card.append(footer); grid.append(card); }); target.append(filters, grid); window.PortfolioProjects = sorted(data.items);
   }
 
   function renderResearch(data) {
