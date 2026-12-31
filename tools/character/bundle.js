@@ -1,6 +1,7 @@
 import { build } from "esbuild";
-import { readFileSync } from "node:fs";
-await build({
+import { readFileSync, writeFileSync } from "node:fs";
+const bundle = await build({
+  write: false,
   stdin: {
     resolveDir: process.cwd(),
     contents: `
@@ -16,3 +17,7 @@ export {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
   },
   outfile: "../../assets/character/three.js",
 });
+// Normalize trailing blanks in the embedded GLSL sources.
+for (const file of bundle.outputFiles) {
+  writeFileSync(file.path, file.text.replace(/[\t ]+$/gm, ""));
+}

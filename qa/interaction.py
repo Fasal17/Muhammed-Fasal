@@ -29,20 +29,24 @@ with sync_playwright() as pw:
             p.locator("[download]").click()
         assert dl.value.suggested_filename == "muhammed-fasal-resume.pdf"
         p.locator(".guide").tap()
-        p.wait_for_selector(".dock img")
+        p.wait_for_selector(".mf-actor")
         for i in range(10):
             p.touchscreen.tap(2 + i, 200)
         p.set_viewport_size(dict(width=844, height=390))
         p.locator(".star").nth(1).tap()
         p.wait_for_selector("dialog[open]")
         assert p.inner_text("#dialog-title") == "WebSafeScan"
-        assert not p.locator(".dock img").is_visible()
+        assert not p.locator(".mf-actor").is_visible()
         p.reload()
         p.wait_for_selector("dialog[open]")
         p.go_back()
         p.wait_for_selector("dialog[open]", state="hidden")
+        p.wait_for_selector(".guide[aria-pressed=true]")
+        p.locator(".guide").evaluate(
+            "b=>b.scrollIntoView({behavior:'instant',block:'center'})"
+        )
         p.locator(".guide").tap()
-        p.wait_for_selector(".dock img", state="detached")
+        p.wait_for_selector(".mf-actor", state="detached")
         p.set_viewport_size(dict(width=320, height=640))
         p.evaluate(
             "document.documentElement.style.fontSize='125%';document.querySelector('.project-card h3').textContent='LongTitle'.repeat(25)"

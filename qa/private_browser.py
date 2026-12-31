@@ -67,6 +67,9 @@ with tempfile.TemporaryDirectory() as tmp:
                     p.locator(".star").first.click()
                 assert response.value.ok
                 p.keyboard.press("Escape")
+                p.wait_for_function(
+                    "!location.search && !document.querySelector('dialog[open]')"
+                )
             p.goto("http://127.0.0.1:8121/")
             assert (
                 "text/javascript"

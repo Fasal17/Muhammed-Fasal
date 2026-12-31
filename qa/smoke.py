@@ -23,7 +23,7 @@ with sync_playwright() as pw:
             assert overflow == 0, (url, w, overflow)
         if not url:
             p.locator(".guide").click()
-            p.wait_for_selector(".dock img")
+            p.wait_for_selector(".mf-actor")
             p.locator(".guide").click()
             p.locator(".star").first.focus()
             p.keyboard.press("Enter")

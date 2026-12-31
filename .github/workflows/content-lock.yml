@@ -34,6 +34,7 @@ jobs:
           python qa/render.py http://127.0.0.1:8101/ before
           python qa/render.py http://127.0.0.1:8103/ after
           python qa/smoke.py http://127.0.0.1:8102/Muhammed-Fasal/
+          python qa/character.py http://127.0.0.1:8103/
           python qa/interaction.py http://127.0.0.1:8103/
           python qa/failure.py http://127.0.0.1:8103/
           for engine in chromium firefox webkit; do python qa/mobile.py "$engine"; done
