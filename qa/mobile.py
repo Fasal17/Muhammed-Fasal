@@ -32,13 +32,28 @@ with sync_playwright() as pw:
         )
         page.goto(base)
         page.wait_for_selector(".star")
-        assert page.evaluate("navigator.maxTouchPoints>0")
+        # Gecko can report zero maxTouchPoints under Playwright emulation.
+        # Check the trusted event delivered to the page instead of inferring it.
+        page.evaluate("""() => {
+          window.qaInput = new Set()
+          for (const event of ['touchstart', 'pointerdown', 'mousedown'])
+            addEventListener(event, e => {
+              if (e.isTrusted) qaInput.add(e.pointerType || event)
+            }, {capture:true, once:true})
+        }""")
         print(
             options.engine, browser.version, page.evaluate("[innerWidth,innerHeight]")
         )
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
         page.locator(".quick button").tap()
         page.wait_for_selector("#site-menu.open")
+        received = page.evaluate("Array.from(qaInput)")
+        print("Input events", received)
+        if not {"touchstart", "touch"}.intersection(received):
+            assert options.engine == "firefox" and {"mouse", "mousedown"}.intersection(
+                received
+            )
+            print("Firefox delivered a pointer only. No touch coverage claimed.")
         page.locator(".menu-toggle").tap()
         page.locator(".star").nth(1).tap()
         page.wait_for_selector("#project-dialog[open]")
@@ -46,6 +61,12 @@ with sync_playwright() as pw:
         page.locator("#project-dialog .dialog-close").tap()
         page.wait_for_selector("#project-dialog[open]", state="hidden")
         page.wait_for_function("!location.search")
+        page.locator(".guide").tap()
+        page.wait_for_selector(".mf-actor")
+        page.locator(".mf-tools").tap()
+        page.wait_for_selector(".mf-panel")
+        page.locator(".mf-panel [data-do=hide]").tap()
+        page.wait_for_selector(".mf-actor", state="detached")
         page.locator('.quick a[href="lab.html"]').tap()
         page.wait_for_selector("#block")
         page.locator("#block").tap()
