@@ -1,0 +1,88 @@
+<!doctype html><html lang="en"><title>{{page}} · Command Center</title>{% include 'style.html' %}
+<body class="grid"><nav><b>✦ MF / OPS</b>{% for item in pages %}<a href="/{{item}}/" {% if item == page %}aria-current="page"{% endif %}>{{item}}</a>{% endfor %}<a class="mobile" href="#more">More</a></nav>
+<main><header><small>PRIVATE / CONTENT LOCKED</small><form method="post">{% csrf_token %}<button name="action" value="logout">Sign out</button></form></header>
+<form method="post" action="/Overview/">{% csrf_token %}<input id="find" name="q" placeholder="Search · ⌘ K" aria-label="Search" value="{{q}}" maxlength="100"><button name="action" value="search">Search</button></form>
+<h1>{{page}}</h1>
+{% if q %}<article><h2>Matching records</h2>{% for k in records %}<a href="/Edit/?key={{k|urlencode}}">{{k}}</a>{% endfor %}{% for i in inbox %}<a href="/Inbox/#i{{i.pk}}">Inquiry {{i.pk}}</a>{% endfor %}{% for a in audit %}<p>{{a.created}} · {{a.actor}} · {{a.action}} · {{a.outcome}}</p>{% endfor %}</article>{% endif %}
+{% if page == 'Overview' %}
+<h2>What needs my attention?</h2>
+{% for warning in alerts %}<a href="/Deployment/#check-{{last.pk}}">{{warning}} →</a><br>{% endfor %}
+<article><a href="/Inbox/">{{unread}} unread inquiries →</a><br>
+<a href="/Deployment/">GitHub · {% if last %}{{last.created}} {% if expired %}Stale{% endif %} {% for release in last.data.deployments %}{% if release.state == 'success' %}<br>Verified by GitHub · {{release.at}} · {{release.sha}}{% endif %}{% endfor %}{% else %}No verified deployment{% endif %}</a><br>
+<a href="/Settings/">AI {{ai|yesno:"configured,off"}} · Analytics {{analytics|yesno:"enabled,off"}} · Contact {{contact|yesno:"enabled,off"}}</a></article>
+<a href="/Performance/">Review performance changes →</a>
+{% endif %}
+{% if page == 'Edit' or page == 'AI' %}<article>{% for k in records %}{% if k != 'appearance' %}<a href="?key={{k|urlencode}}">{{k}}</a>{% endif %}{% endfor %}</article>{% endif %}
+{% if page == 'Edit' %}
+<h2>{{key}} · Locked original</h2><pre>{{original}}</pre>
+{% if stale %}<p role="alert">Stale draft. Compare with the new original before saving a revision.</p>{% endif %}
+<form method="post" id="editor">{% include 'fields.html' %}<label>Private draft · v{{version}}<textarea name="body" rows="14" maxlength="60000">{% if draft %}{{draft.body}}{% elif not reply %}{{original}}{% endif %}</textarea></label>
+<button name="action" value="save">Save revision</button>
+{% if draft %}<button name="action" value="discard" formnovalidate onclick="return confirm('Delete all private revisions?')">Discard</button>{% if not stale %}<a href="?key={{key|urlencode}}&export=1">Export proposal</a>{% endif %}{% endif %}
+</form>
+{% if not stale %}<button id="phone">Phone / desktop</button><pre id="preview"></pre>{% endif %}
+{% endif %}
+{% if page == 'Appearance' %}
+<form method="post" id="prefs">{% include 'fields.html' %}
+<label><input type="checkbox" name="dense" {% if prefs.density == 'Dense' %}checked{% endif %}> Dense stars</label>
+{% for k,v in prefs.items %}{% if k != 'density' %}<label><input name="{{k}}" type="checkbox" {% if v %}checked{% endif %}> {{k}}</label>{% endif %}{% endfor %}
+<article id="sky">✦ Galaxy preview <span>· Mini Fasal</span></article>
+<button name="action" value="save">Save private preferences</button> <button name="action" value="defaults">Restore defaults</button></form>
+{% endif %}
+{% if page == 'Edit' or page == 'Appearance' %}
+{% for v in history %}<details><summary>v{{v.revision}} · {{v.created}}</summary><pre>{{v.body}}</pre>{% if v.source == sha %}<form method="post">{% include 'fields.html' %}<input type="hidden" name="old" value="{{v.pk}}"><button name="action" value="restore">Restore as new revision</button></form>{% else %}Stale{% endif %}</details>{% endfor %}
+{% endif %}
+{% if page == 'AI' %}<p>Reload for worker updates. Cancellation prevents saving. Provider usage may already be billed.</p>
+{% for j in jobs %}<article><a href="/Edit/?key={{j.key|urlencode}}">{{j.task}} · {{j.key}}</a> {{j.status}} · {{j.tokens}} recorded tokens
+{% if j.status == 'Queued' or j.status == 'Running' %}<form method="post">{% csrf_token %}<input type="hidden" name="id" value="{{j.pk}}"><button name="action" value="cancel">Cancel</button></form>{% endif %}</article>{% empty %}No jobs{% endfor %}
+{% endif %}
+{% if page == 'Inbox' %}<a href='/Inbox/'>Active</a> <a href='?archive=1'>Archived</a>
+{% for i in inbox %}<article id="i{{i.pk}}"><small>{{i.created}} · {{i.tag}}</small><h2>{{i.email}}</h2><pre>{{i.message}}</pre>
+<form method="post">{% csrf_token %}<input type="hidden" name="id" value="{{i.pk}}"><input name="tag" aria-label="Tag" maxlength="40" placeholder="Reviewed or Archived" required><button name="action" value="tag">Update tag</button> <button name="action" value="archive" formnovalidate>Archive</button></form><a href="/Edit/?key=reply/{{i.pk}}">Draft reply</a></article>{% empty %}No inquiries{% endfor %}
+{% endif %}
+{% if page == 'Analytics' or page == 'Performance' or page == 'Overview' %}
+<h2>Field observations</h2><a href="?days=7">7 days</a><a href="?days=30">30 days</a><p>Collection {{analytics|yesno:"enabled,off"}} · First retained sample {{first.day|default:"none"}} · UTC</p>
+<article><small>{{periods.0.from}} — {{periods.0.to}} vs {{periods.1.from}} — {{periods.1.to}}</small>
+{% for event,field,current,previous,change,n in rows %}
+<h3>{{event}} · {{field}}</h3><strong>{{current|default_if_none:"—"}}</strong> vs {{previous|default_if_none:"—"}} · Change {{change}} · n={{n}}
+{% empty %}<h3>No observations for this interval</h3>Missing samples are unknown, including visits without consent.{% endfor %}</article>p75 shown from 20 samples per group. LCP and INP in ms, CLS unitless. Small screens ≤ 768 px. Clicks are not submissions.
+{% endif %}
+{% if page == 'Performance' %}<h2>Lab runs</h2>{% for l in labs %}<article>{{l.created}}<pre>{{l.data}}</pre></article>{% empty %}No lab reports imported.{% endfor %}<p>Compare matching device profiles. Check hero request timing for LCP, long tasks for INP and reserved image space for CLS.</p>{% endif %}
+{% for f in files %}<article><a href="{{f.url}}" rel="noreferrer">{{f.path}}</a> {{f.size|default:"Missing"}} bytes · {{f.dimensions}} <a href="?asset={{f.path|urlencode}}&download=1">Download original</a>
+{% if page == 'Media' and not f.pdf %}<img loading="lazy" src="?asset={{f.path|urlencode}}" alt="{{f.path}}">{% endif %}</article>{% endfor %}
+{% if page == 'Deployment' %}<p>GitHub reports workflow and Pages deployment status separately. A commit alone does not verify a live release.</p>
+{% if github %}<form method="post">{% csrf_token %}<button name="action" value="refresh">Refresh GitHub</button></form>{% else %}Disconnected · configure read token.{% endif %}{% if expired %}Stale · older than 24 hours{% endif %}
+{% for c in checks %}<article id="check-{{c.pk}}"><small>{{c.created}} UTC</small>
+{% if c.data.error %}<p>{{c.data.error}}</p>{% else %}
+<h3>Main workflows</h3>
+{% for run in c.data.workflows %}<a href="{{run.html_url}}" rel="noreferrer">{{run.head_sha|slice:":10"}} · {{run.conclusion|default:run.status}} · {{run.updated_at}} ↗</a>{% empty %}No recent workflows{% endfor %}
+<h3>Pages</h3>
+{% for release in c.data.deployments %}<p>{{release.state}} · {{release.at}}<br><code>{{release.sha}}</code></p>{% empty %}No deployment status{% endfor %}
+<details><summary>Checks and commits</summary>
+{% for job in c.data.checks %}<a href="{{job.html_url}}" rel="noreferrer">{{job.conclusion|default:job.status}} {{job.completed_at|default:""}} ↗</a>{% endfor %}
+{% for sha in c.data.commits_since_success %}<p>{{sha}}</p>{% empty %}<p>No later commits reported.</p>{% endfor %}
+</details>{% endif %}</article>{% empty %}No checks yet{% endfor %}<p>Rollback plan · verify previous artifact, obtain approval and redeploy that artifact through Pages.</p>{% endif %}
+{% if page == 'Activity' %}{% for a in audit %}<article>{{a.created}} · {{a.actor}} · {{a.action}} · {{a.outcome}}</article>{% empty %}No activity{% endfor %}{% endif %}
+{% if page == 'Settings' %}<article>Session 30 minutes · Reports, inquiries and activity retained 90 days · Private editorial drafts until discarded.<p>GitHub {{github|yesno:"configured,off"}} · AI {{ai|yesno:"configured,off"}} · Daily cap USD {{budget}} · Analytics {{analytics|yesno:"enabled,off"}} · Contact {{contact|yesno:"enabled,off"}}</p>Managed through server environment. <a href="/Appearance/">Appearance preferences</a></article>{% endif %}
+</main><aside><details {% if page == 'AI' or page == 'Edit' %}open{% endif %}><summary>✦ Assistant</summary>
+{% if ai and key != 'appearance' %}<form method="post">{% include 'fields.html' %}<p>Send {{key}}{% if not reply %} and relevant aggregate checks{% endif %} to provider</p>
+{% if reply %}<textarea aria-label="Redacted excerpt" name="excerpt" required maxlength="1500"></textarea><label><input type="checkbox" name="redacted" required> Only send this redacted excerpt</label><input type="hidden" name="task" value="Private reply">
+{% else %}<select aria-label="Task" name="task">{% for t in tasks %}{% if t != 'Private reply' %}<option>{{t}}</option>{% endif %}{% endfor %}</select>{% endif %}<button name="action" value="ask">Queue private draft</button></form>{% else %}Offline · Manual editing available.{% endif %}</details>
+<div id="more" class="mobile">{% for item in pages %}<a href="/{{item}}/">{{item}}</a>{% endfor %}</div></aside>
+<script>
+const $=s=>document.querySelector(s)
+onkeydown=e=>{if((e.ctrlKey||e.metaKey)&&e.key==='k'){e.preventDefault();$('#find').focus()}}
+if($('#editor')){
+ let dirty=false
+ const update=()=>{if($('#preview'))$('#preview').textContent=$('textarea').value}
+ update();$('#editor').oninput=()=>{dirty=true;update()}
+ $('#editor').onsubmit=()=>{dirty=false}
+ onbeforeunload=e=>{if(dirty){e.preventDefault();e.returnValue=true}}
+ if($('#phone'))$('#phone').onclick=()=>$('#preview').style.maxWidth=$('#preview').style.maxWidth?'':'360px'
+}
+if($('#prefs')){
+ const preview=()=>{const p=$('#prefs'),box=$('#sky');box.style.background='radial-gradient(#58e0b2 1px, transparent 1px) 0 0/'+(p.dense.checked?'22px 22px':'52px 52px')+(p.contrast.checked?' black':' #231941');box.querySelector('span').hidden=!p.mascot.checked;if(p.motion.checked&&!matchMedia('(prefers-reduced-motion:reduce)').matches)box.animate({opacity:[.7,1]},450)}
+ $('#prefs').onchange=preview;preview()
+}
+document.querySelectorAll('form').forEach(f=>f.addEventListener('submit',e=>{if(e.submitter?.value==='refresh'||e.submitter?.value==='ask')e.submitter.textContent='Working…'}))
+</script></body></html>

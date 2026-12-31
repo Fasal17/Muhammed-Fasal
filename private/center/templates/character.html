@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Mini Fasal · Control Center</title>
+{% include 'style.html' %}
+<style>
+main{max-width:1150px;margin:auto}h1{margin:4px 0 22px}#desk{display:grid;grid-template-columns:1fr 1fr;gap:24px}#preview{position:sticky;top:10px;align-self:start;text-align:center;background:radial-gradient(circle at 50% 34%,#293259,#0f182c 54%)}#preview canvas{height:clamp(150px,35vh,440px);aspect-ratio:4/5;display:block;margin:auto;max-width:100%;width:auto}
+#preview.mobile canvas{height:130px}
+output{display:block;background:#25375b;border-radius:18px;padding:12px;margin:0 auto;max-width:320px}
+label{display:flex;align-items:center;justify-content:space-between;gap:8px}
+input[type=checkbox]{width:22px;min-height:28px;accent-color:#58e0b2}label :is(input,select){width:55%}
+fieldset{margin:14px 0;border:1px solid #445876;border-radius:12px}fieldset label{display:inline-flex;margin-right:13px}
+section summary{display:flex;justify-content:space-between;font-weight:700}summary:after{content:'+'}details[open]>summary:after{content:'−'}
+header form button,.outline{background:transparent;color:#d7daf8}#save{position:sticky;bottom:0;background:#070d1a;padding:8px 0}
+@media(max-width:760px){#desk{display:block}#preview{position:static}}
+@media(max-height:700px){#preview{position:static}}
+</style></head>
+<body><main>
+<header><a href="/">← Command Center</a><form method="post">{% csrf_token %}<button name="action" value="logout">Sign out</button></form></header>
+<small>CHARACTER STUDIO &nbsp; / &nbsp; PRIVATE REVISION {{ version }}</small>
+<h1>Mini Fasal Control Center</h1>
+{% if stale %}<p role="alert">The public settings changed. Export your previous draft below before resetting to the current public files.</p>{% endif %}
+<div id="desk">
+<article id="preview">
+<output id="line">Loading the rig…</output>
+<canvas aria-label="Rig preview"></canvas>
+<label>Face<select id="face"></select></label>
+<label>Gesture<select id="action"></select></label>
+<label>Rotation<input type="range" id="yaw" min="-3.14" max="3.14" step=".02" value="0"></label>
+<label>Zoom<input type="range" id="zoom" min=".6" max="1.65" step=".05" value="1"></label>
+<label>GLB clip<select id="clip"></select></label>
+<button id="play">Play clip</button> <button id="device" class="outline">Mobile view</button> <button id="pause" class="outline">Pause</button>
+</article>
+<form id="editor" method="post">{% csrf_token %}
+<input type="hidden" name="version" value="{{ version }}"><input type="hidden" name="sha" value="{{ sha }}"><input type="hidden" name="config">
+<section id="fields"></section>
+<div id="save"><button disabled name="action" value="save">Save private draft</button> <button class="outline" name="action" value="reset" formnovalidate>Reset to public</button></div>
+<p>Export the saved revision for review in Git. Saving here leaves the live site unchanged.</p>
+<a href="?export=settings" download>settings.json ↓</a><a href="?export=thoughts" download>thoughts.json ↓</a>
+</form></div>
+{{ data|json_script:"initial" }}
+{% include 'character_script.html' %}
+</main></body></html>

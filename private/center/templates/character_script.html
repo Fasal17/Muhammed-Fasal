@@ -1,0 +1,220 @@
+<script type="module">
+  const by = (id) => document.getElementById(id);
+  const { config, options, limits, lists, gestures, sections } = JSON.parse(
+    by("initial").textContent,
+  );
+  const { settings: s, thoughts } = config;
+  const title = (k) =>
+    (k[0].toUpperCase() + k.slice(1)).replace(/[A-Z]/g, " $&").trim();
+  const el = (parent, tag, text = "") => {
+    const n = document.createElement(tag);
+    n.textContent = text;
+    parent.append(n);
+    return n;
+  };
+  function group(title) {
+    const box = el(by("fields"), "details");
+    el(box, "summary", title);
+    return box;
+  }
+  function populate(f, values) {
+    for (const v of values) f.add(new Option(title(String(v)), v));
+  }
+  for (const [heading, keys] of Object.entries({
+    General: "enabled name position size desktop tablet mobile",
+    Appearance: "outfit accent lighting shadow theme hologram",
+    Personality: "personality thoughts humor reactions interval eggs",
+    Motion: "speed walk run idle sleep disabledGestures",
+    "Local guide": "assistant tour unknown answerLength sources suggestions",
+    Performance: "quality fps",
+  })) {
+    const box = group(heading);
+    box.open = heading === "General";
+    for (const k of keys.split(" ")) {
+      if (lists[k]) {
+        checks(box, k);
+        continue;
+      }
+      const label = el(
+        box,
+        "label",
+        title(k) + (["sleep", "interval"].includes(k) ? " (s)" : ""),
+      );
+      const f = el(label, options[k] ? "select" : "input");
+      f.id = "field-" + k;
+      if (options[k]) populate(f, options[k]);
+      else if (limits[k]) {
+        f.type = "number";
+        [f.min, f.max] = limits[k];
+        f.step = f.max <= 2 ? 0.05 : 1;
+      } else if (typeof s[k] === "boolean") {
+        f.type = "checkbox";
+        f.checked = s[k];
+      } else if (k === "accent") f.type = "color";
+      else f.maxLength = k === "name" ? 36 : 300;
+      if (f.type !== "checkbox") {
+        f.value = s[k];
+        f.required = true;
+      }
+      f.oninput = () => {
+        s[k] =
+          f.type === "checkbox"
+            ? f.checked
+            : typeof s[k] === "number"
+              ? Number(f.value)
+              : f.value;
+      };
+    }
+  }
+  function checks(parent, k) {
+    const box = el(parent, "fieldset");
+    el(box, "legend", title(k));
+    for (const name of lists[k]) {
+      const f = el(el(box, "label", name), "input");
+      f.type = "checkbox";
+      f.checked = s[k].includes(name);
+      f.onchange = () => {
+        s[k] = s[k].filter((v) => v !== name);
+        if (f.checked) s[k].push(name);
+      };
+    }
+  }
+  const reactions = group("Section reactions");
+  for (const k of sections) {
+    const f = el(el(reactions, "label", title(k)), "select");
+    f.add(new Option("Default", ""));
+    populate(f, gestures);
+    f.value = s.sections[k] || "";
+    f.onchange = () => {
+      if (f.value) s.sections[k] = f.value;
+      else delete s.sections[k];
+      by("action").value = f.value || "idle";
+    };
+  }
+  const lines = group("Dialogue");
+  checks(lines, "disabledTopics");
+  el(
+    lines,
+    "p",
+    "One thought per line. Up to 60 per category, 180 characters each. Place the cursor on a line to preview it.",
+  );
+  for (const [topic, values] of Object.entries(thoughts)) {
+    const label = el(lines, "label", title(topic)),
+      f = el(lines, "textarea");
+    f.id = label.htmlFor = "lines-" + topic;
+    f.rows = 5;
+    f.value = values.join("\n");
+    f.oninput =
+      f.onclick =
+      f.onkeyup =
+        () => {
+          const all = f.value.split("\n");
+          thoughts[topic] = all.map((v) => v.trim()).filter(Boolean);
+          by("line").textContent =
+            all[f.value.slice(0, f.selectionStart).split("\n").length - 1];
+        };
+  }
+  by("editor").onsubmit = (e) => {
+    if (
+      e.submitter?.value === "reset" &&
+      !confirm("Create a new revision from the current public files?")
+    )
+      return e.preventDefault();
+    e.currentTarget.elements.config.value = JSON.stringify(config);
+  };
+  if (!document.querySelector("[role=alert]"))
+    document.querySelector("[value=save]").disabled = false;
+  const { moods } = await import("./assets/motion.js");
+  const { create } = await import("./assets/figure.js");
+  populate(by("face"), Object.keys(moods));
+  by("face").value = "friendly";
+  populate(by("action"), gestures);
+  by("action").value = "wave";
+  let controller,
+    engine,
+    last = 0,
+    clock = 0,
+    start = 0,
+    mobile = false,
+    paused = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const update = () => (by("pause").textContent = paused ? "Resume" : "Pause");
+  update();
+  by("pause").onclick = () => {
+    paused = !paused;
+    update();
+  };
+  by("action").onchange = () => (start = clock);
+  by("play").onclick = () => {
+    paused = false;
+    update();
+    engine?.play(by("clip").value);
+  };
+  function dispose() {
+    controller?.abort();
+    engine?.destroy();
+    engine = null;
+  }
+  async function load() {
+    dispose();
+    const canvas = document.createElement("canvas");
+    canvas.setAttribute("aria-label", "Rig preview");
+    by("preview").querySelector("canvas").replaceWith(canvas);
+    const token = (controller = new AbortController());
+    try {
+      const result = await create(
+        canvas,
+        { quality: mobile ? "low" : s.quality },
+        token.signal,
+      );
+      if (token.signal.aborted) {
+        result?.destroy();
+        return;
+      }
+      engine = result;
+      by("clip").replaceChildren();
+      populate(by("clip"), engine.clips);
+      by("line").textContent = thoughts.home[0] || s.name;
+    } catch {
+      by("line").textContent =
+        "3D unavailable. Draft editing is still available.";
+    }
+  }
+  by("device").onclick = () => {
+    mobile = !mobile;
+    by("preview").classList.toggle("mobile", mobile);
+    by("device").textContent = mobile ? "Desktop view" : "Mobile view";
+    load();
+  };
+  by("field-quality").onchange = load;
+  function frame(t) {
+    requestAnimationFrame(frame);
+    if (
+      !engine ||
+      t - last < 1000 / (paused ? 5 : Math.min(mobile ? 30 : 60, s.fps))
+    )
+      return;
+    const dt = Math.min(0.08, (t - last) / 1000);
+    last = t;
+    if (!paused) clock += dt;
+    engine.frame({
+      ...s,
+      time: clock,
+      age: clock - start,
+      dt: paused ? 1 : dt,
+      action: by("action").value,
+      mood: by("face").value,
+      x: 0,
+      y: 0,
+      facing: 0,
+      still: paused,
+      yaw: +by("yaw").value,
+      zoom: +by("zoom").value,
+    });
+  }
+  addEventListener("pagehide", dispose);
+  addEventListener("pageshow", (e) => {
+    if (e.persisted) load();
+  });
+  load();
+  requestAnimationFrame(frame);
+</script>

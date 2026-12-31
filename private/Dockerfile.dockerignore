@@ -1,0 +1,14 @@
+**
+!private/requirements.txt
+!private/manage.py
+!private/center/
+!qa/base.sha
+!content/
+!assets/
+!game/
+!*.jpg
+!favicon.svg
+**/__pycache__
+**/*.pyc
+**/.env*
+**/*.sqlite3*

@@ -1,0 +1,54 @@
+name: Content lock
+on:
+  push:
+    branches: [feature/mini-fasal-companion]
+  pull_request:
+    branches: [feature/mini-fasal-companion]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # main holds a rendered release. Compare to the original content lock.
+      BASE: ecc5f12b65534d06649c24482d5b6f29d7de1b78
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - run: |
+          pip install -r private/requirements.txt playwright==1.62.0
+          python -m playwright install --with-deps chromium firefox webkit
+          npm install --prefix /tmp/qa axe-core@4.14.1 web-vitals@6.2.3
+      - run: |
+          node scripts/validate-content.js
+          mkdir /tmp/original
+          git archive "$BASE" | tar -x -C /tmp/original
+          LIVE_CONTENT=1 python qa/build.py "$BASE" /tmp/public/Muhammed-Fasal
+          python -m http.server 8101 --bind 127.0.0.1 -d /tmp/original &
+          python -m http.server 8102 --bind 127.0.0.1 -d /tmp/public &
+          python -m http.server 8103 --bind 127.0.0.1 -d /tmp/public/Muhammed-Fasal &
+          python qa/render.py http://127.0.0.1:8101/ before
+          python qa/render.py http://127.0.0.1:8103/ after
+          python qa/smoke.py http://127.0.0.1:8102/Muhammed-Fasal/
+          python qa/character.py http://127.0.0.1:8103/
+          python qa/interaction.py http://127.0.0.1:8103/
+          python qa/failure.py http://127.0.0.1:8103/
+          for engine in chromium firefox webkit; do python qa/mobile.py "$engine"; done
+          export DJANGO_SECRET_KEY="$(openssl rand -hex 48)"
+          python qa/private_browser.py
+          STATION=http://127.0.0.1:8121 CONTACT=1 ANALYTICS=1 VITALS_DIR=/tmp/qa/node_modules/web-vitals python qa/build.py "$BASE" /tmp/with-signals
+          python -m http.server 8104 --bind 127.0.0.1 -d /tmp/with-signals &
+          TEST_SIGNALS=1 python qa/private_browser.py
+          PG_BIN="$(pg_config --bindir)" bash qa/postgres.sh
+          cd private
+          python manage.py makemigrations --check --dry-run
+          python manage.py test

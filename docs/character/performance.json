@@ -1,0 +1,126 @@
+{
+  "before": {
+    "performance": [
+      96.0,
+      100,
+      97.0
+    ],
+    "accessibility": [
+      100,
+      100,
+      100
+    ],
+    "best-practices": [
+      96.0,
+      96.0,
+      96.0
+    ],
+    "seo": [
+      100,
+      100,
+      100
+    ],
+    "first-contentful-paint": [
+      1663.3964,
+      1531.1571,
+      1531.8753
+    ],
+    "largest-contentful-paint": [
+      2627.3964,
+      1531.1571,
+      2553.7506
+    ],
+    "total-blocking-time": [
+      68.0,
+      35.5,
+      56
+    ],
+    "cumulative-layout-shift": [
+      0.0038,
+      0,
+      0.0364
+    ],
+    "interactive": [
+      2649.8964,
+      1707.6075,
+      2583.7506
+    ],
+    "mainthread-work-breakdown": [
+      838.328,
+      1027.368,
+      893.42
+    ],
+    "bootup-time": [
+      66.104,
+      47.176,
+      67.196
+    ],
+    "total-byte-weight": [
+      307543,
+      307543,
+      307543
+    ]
+  },
+  "after": {
+    "performance": [
+      96.0,
+      96.0,
+      96.0
+    ],
+    "accessibility": [
+      100,
+      100,
+      100
+    ],
+    "best-practices": [
+      96.0,
+      96.0,
+      96.0
+    ],
+    "seo": [
+      100,
+      100,
+      100
+    ],
+    "first-contentful-paint": [
+      1531.3993,
+      1531.1915,
+      1531.9333
+    ],
+    "largest-contentful-paint": [
+      2627.7986,
+      2627.3829,
+      2628.8666
+    ],
+    "total-blocking-time": [
+      94,
+      79,
+      80
+    ],
+    "cumulative-layout-shift": [
+      0.0364,
+      0.0364,
+      0.0364
+    ],
+    "interactive": [
+      2650.2986,
+      2649.8829,
+      2651.3666
+    ],
+    "mainthread-work-breakdown": [
+      1241.744,
+      1216.236,
+      1177.308
+    ],
+    "bootup-time": [
+      59.472,
+      88.74,
+      72.42
+    ],
+    "total-byte-weight": [
+      311032,
+      311032,
+      311032
+    ]
+  }
+}
