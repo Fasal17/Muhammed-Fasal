@@ -24,6 +24,7 @@ export function menu(host, config, prefs) {
     ["size", "Size", [0.8, 1, 1.25, 1.5]],
     ["quality", "Quality", qualities],
     ["outfit", "Outfit", outfits],
+    ["limitMotion", "Limit motion"],
     ["thoughts", "Thoughts"],
     ["sound", "Sound"],
     ["voice", "Local voice"],

@@ -138,12 +138,7 @@ html.galaxy[data-theme="light"] {
     monospace;
   color: var(--accent, #58e0b2);
 }
-.dock {
-  margin: 12px auto;
-  flex-wrap: wrap;
-  position: relative;
-}
-.dock button,
+.dock .guide,
 .launch a,
 .lab :is(button, select, input),
 .quick button {
@@ -155,7 +150,7 @@ html.galaxy[data-theme="light"] {
   color: inherit;
   cursor: pointer;
 }
-.dock [aria-pressed="true"],
+.dock .guide[aria-pressed="true"],
 .lab button:hover,
 .launch a:hover {
   background: var(--accent, #58e0b2);
@@ -366,15 +361,6 @@ html.galaxy[data-theme="light"] {
 .galaxy .back-to-top:not(.visible) {
   visibility: hidden;
 }
-.galaxy .hero-image-wrap .dock {
-  min-height: 72px;
-}
-.dock img {
-  flex: none;
-}
-html:has(dialog[open]) .dock img {
-  visibility: hidden;
-}
 @media (min-width: 901px) and (max-width: 1100px) {
   .launch {
     display: flex;
@@ -398,13 +384,6 @@ html:has(dialog[open]) .dock img {
     display: inline-block;
     margin: 0 8px;
   }
-  .galaxy .hero-image-wrap .dock {
-    width: calc(100% + 48px);
-    margin-left: -24px;
-  }
-  .dock button {
-    padding: 0 7px;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   html {
@@ -413,28 +392,6 @@ html:has(dialog[open]) .dock img {
   .galaxy * {
     transition: none !important;
     animation: none !important;
-  }
-}
-.dock {
-  column-gap: 14px;
-}
-.dock .reaction {
-  position: absolute;
-  top: 100%;
-  width: 100%;
-  text-align: center;
-  overflow-wrap: anywhere;
-  font:
-    12px "DM Mono",
-    monospace;
-  color: var(--accent);
-}
-@media (max-width: 680px) {
-  .dock {
-    column-gap: 9px;
-  }
-  .dock .reaction {
-    display: none;
   }
 }
 .galaxy .orbit .star:focus-visible {
@@ -452,9 +409,89 @@ body:has(#quiz-intro) .cursor-ring {
 body:has(#quiz-intro) {
   cursor: auto;
 }
-.guide:before{content:"";display:inline-block;vertical-align:middle;width:25px;height:31px;margin-right:5px;background:center/contain no-repeat url(./mini.svg)}
-.guide[aria-pressed=true]:before,.mf-slot:empty{display:none}
-@media(max-width:900px){
-  html.galaxy{scroll-padding-block:72px calc(72px + env(safe-area-inset-bottom))}
-  .dock button{scroll-margin-block:12px}
+
+/* Keep the toggle width constant when the live actor replaces the icon. */
+.nav-actions .dock {
+  flex: none;
+  gap: 0;
+  white-space: nowrap;
+  position: relative;
+  --avatar: 44px;
+}
+.dock .guide {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 11px 0 0;
+  border-color: color-mix(in srgb, currentColor 38%, transparent);
+}
+.dock .guide[hidden],
+.mf-slot:empty {
+  display: none;
+}
+.guide:before {
+  content: "";
+  width: var(--avatar);
+  height: 34px;
+  background: center/contain no-repeat url(./mini.svg);
+}
+.dock:has(.mf-stowed) .guide:before {
+  display: none;
+}
+.dock:has(.mf-stowed) .guide {
+  border-left: 0;
+  border-radius: 0 12px 12px 0;
+}
+.dock .mf-slot:not(:empty) {
+  order: -1;
+  width: var(--avatar);
+  height: 44px;
+  background: var(--accent, #58e0b2);
+  border: 1px solid var(--accent, #58e0b2);
+  border-radius: 12px 0 0 12px;
+}
+body:has(#quiz-intro) .dock .guide[aria-pressed="true"] {
+  background: #58e0b2;
+  color: #070d1a;
+}
+@media (min-width: 901px) {
+  .galaxy .nav {
+    gap: clamp(8px, 1.1vw, 16px);
+  }
+  .galaxy .nav-links {
+    gap: clamp(9px, 1.2vw, 18px);
+  }
+}
+@media (min-width: 901px) and (max-width: 1110px) {
+  .galaxy .nav {
+    width: calc(100% - 24px);
+    gap: 8px;
+  }
+  .galaxy .nav-links {
+    gap: 9px;
+  }
+  .galaxy .nav-links a {
+    font-size: 12px;
+  }
+  .galaxy .nav-actions {
+    gap: 6px;
+  }
+  .galaxy .nav .button-small {
+    padding-inline: 9px;
+  }
+}
+@media (max-width: 900px) {
+  html.galaxy {
+    scroll-padding-block: 72px calc(72px + env(safe-area-inset-bottom));
+  }
+}
+@media (max-width: 360px) {
+  .dock .guide {
+    font-size: 12px;
+    padding-right: 6px;
+  }
+  .navbar,
+  .navbar .nav-actions {
+    gap: 4px;
+  }
 }

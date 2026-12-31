@@ -1,6 +1,7 @@
 """Run against a staged public artifact, with no requests to third parties."""
 
 import json
+from math import pi, isclose
 from pathlib import Path
 import shutil
 import sys
@@ -213,12 +214,58 @@ with sync_playwright() as pw:
         )
     p.close()
 
+    def scroll(dy):
+        return p.evaluate(
+            """dy=>new Promise((resolve,reject)=>{
+            const timeout=setTimeout(()=>reject(Error("Scroll event not observed")),3000);
+            addEventListener("scroll",()=>{
+              clearTimeout(timeout);
+              const actor=document.querySelector('.mf-actor');
+              const rect=actor.getBoundingClientRect();
+              const hit=document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2);
+              resolve({...MiniFasal.stats(), y:scrollY, visible:actor.contains(hit),
+                  inHeader:!!actor.closest('header')})
+            },{once:true});
+            scrollBy({top:dy,behavior:'instant'})
+        })""",
+            dy,
+        )
+
+    # Scroll the real document. Compare travel per pixel, independent of FPS.
+    for width, height in [(1440, 960), (390, 844)]:
+        p = page(width, height)
+        p.click("header .guide")
+        p.wait_for_function("MiniFasal.stats().frames>0")
+        p.wait_for_timeout(350)
+
+        slow = scroll(2)
+        fast = scroll(230)
+        reverse = scroll(-180)
+        for sample in [slow, fast, reverse]:
+            assert sample["visible"] and sample["inHeader"] == (width == 390), sample
+        assert slow["state"] == "walk" and fast["state"] == "run", (slow, fast)
+        assert fast["scrollDirection"] == 1 and reverse["scrollDirection"] == -1
+        assert isclose(fast["scrollPhase"], pi * fast["y"] / (height * 0.1))
+        assert isclose(
+            reverse["scrollPhase"] - fast["scrollPhase"], pi * 180 / (height * 0.1)
+        )
+        p.wait_for_function("MiniFasal.stats().scrollPhase===null")
+        assert stats()["state"] not in ("walk", "run")
+        p.evaluate("MiniFasal.pause()")
+        assert scroll(90)["scrollPhase"] is None
+        p.evaluate("MiniFasal.resume()")
+        p.wait_for_timeout(300)
+        p.click("header .guide")
+        assert not p.locator(".mf-actor").count()
+        p.close()
+
     p = page(reduced_motion="reduce")
     enable(p)
     frames = stats()["frames"]
     p.wait_for_timeout(450)
     assert stats()["frames"] == frames
     assert p.evaluate("MiniFasal.walkTo(50,500)") is False
+    assert scroll(250)["scrollPhase"] is None
     p.close()
 
     p = page()

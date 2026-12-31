@@ -42,9 +42,6 @@ with sync_playwright() as pw:
         p.go_back()
         p.wait_for_selector("dialog[open]", state="hidden")
         p.wait_for_selector(".guide[aria-pressed=true]")
-        p.locator(".guide").evaluate(
-            "b=>b.scrollIntoView({behavior:'instant',block:'center'})"
-        )
         p.locator(".guide").tap()
         p.wait_for_selector(".mf-actor", state="detached")
         p.set_viewport_size(dict(width=320, height=640))

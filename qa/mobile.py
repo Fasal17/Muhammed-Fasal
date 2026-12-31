@@ -63,7 +63,9 @@ with sync_playwright() as pw:
         page.wait_for_function("!location.search")
         page.locator(".guide").tap()
         page.wait_for_selector(".mf-actor")
-        page.locator(".mf-tools").tap()
+        assert page.locator("header .guide").count() == 1
+        assert page.locator(".effects,.mf-tools").count() == 0
+        page.locator(".mf-actor").press("Enter")
         page.wait_for_selector(".mf-panel")
         page.locator(".mf-panel [data-do=hide]").tap()
         page.wait_for_selector(".mf-actor", state="detached")

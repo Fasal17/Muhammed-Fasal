@@ -45,10 +45,7 @@ export function companion(dock, config, lines, hide) {
   });
   for (const evt of ["pointerup", "pointercancel", "lostpointercapture"])
     on(actor, evt, cancelHold);
-  const tools = div(dock, "mf-tools", "button");
-  tools.textContent = "☰ Guide";
-  tools.ariaExpanded = "false";
-  tools.title = "Chat, tour and settings";
+  actor.ariaExpanded = "false";
   const fallback = div(actor, "mf-fallback", "img");
   fallback.alt = "";
   fallback.src = new URL("../experience/mini.svg", import.meta.url);
@@ -57,6 +54,9 @@ export function companion(dock, config, lines, hide) {
   badge.hidden = true;
   const panel = menu(host, config, p),
     output = panel.querySelector("output");
+  const motionPreference = panel.querySelector('[name="limitMotion"]');
+  motionPreference.checked =
+    document.documentElement.classList.contains("quiet");
   const place = placement(host, actor, note),
     history = [],
     visited = new Set();
@@ -124,8 +124,8 @@ export function companion(dock, config, lines, hide) {
     voiceUntil = 0,
     idleLevel = 0,
     anchor,
-    scrollAt = 0,
-    scrollY0 = scrollY;
+    gait,
+    scrollY0 = Math.max(0, scrollY);
   let settle = 0,
     noteTimer = 0,
     layoutFrame = 0,
@@ -204,7 +204,7 @@ export function companion(dock, config, lines, hide) {
     since = now();
     priority = rank;
     until = since + duration / config.speed;
-    actor.dataset.state = p.mini ? "mini" : action;
+    actor.dataset.state = p.mini ? "mini" : (gait?.action ?? action);
     actor.dataset.emotion = mood;
     request();
     return true;
@@ -221,7 +221,7 @@ export function companion(dock, config, lines, hide) {
     quiet,
     (v) => {
       pausedTour = v;
-      tools.ariaExpanded = String(!panel.hidden);
+      actor.ariaExpanded = String(!panel.hidden);
       layout();
     },
   );
@@ -229,18 +229,19 @@ export function companion(dock, config, lines, hide) {
     silence();
     tour.stop();
     panel.hidden = true;
-    tools.ariaExpanded = "false";
+    actor.ariaExpanded = "false";
     layout();
     if (restore) actor.focus({ preventScroll: true });
   }
   function open(focus = true) {
     panel.hidden = false;
-    tools.ariaExpanded = "true";
+    actor.ariaExpanded = "true";
     if (focus) panel.querySelector("button").focus({ preventScroll: true });
     layout();
   }
   function minimize(value = true) {
     if (typeof value !== "boolean") return false;
+    stopGait();
     change("mini", value);
     travel = null;
     drag = null;
@@ -252,6 +253,7 @@ export function companion(dock, config, lines, hide) {
     request();
   }
   function pause(value) {
+    stopGait();
     change("paused", value);
     travel = null;
     silence();
@@ -284,6 +286,14 @@ export function companion(dock, config, lines, hide) {
   on(panel, "change", (e) => {
     const f = e.target;
     if (!f.closest(".mf-fields")) return;
+    if (f === motionPreference) {
+      document.documentElement.classList.toggle("quiet", f.checked);
+      try {
+        localStorage.setItem("quiet", String(f.checked));
+      } catch {}
+      document.dispatchEvent(new Event("quiet"));
+      return;
+    }
     set(
       f.name,
       f.type === "checkbox"
@@ -311,11 +321,6 @@ export function companion(dock, config, lines, hide) {
       close(false);
       act(cmd, "happy");
     }
-  });
-  on(tools, "click", () => {
-    if (p.mini) minimize(false);
-    if (panel.hidden) open();
-    else close();
   });
   on(panel, "keydown", (e) => {
     if (e.key === "Escape") {
@@ -358,7 +363,10 @@ export function companion(dock, config, lines, hide) {
   }
   function layout(reset = false) {
     if (signal.aborted) return;
+    stopGait();
     if (reset) remember(true);
+    // Measure the full-size actor again after riding in the compact header.
+    if (actor.parentNode === slot) move([0, 0]);
     resized();
     place.rebuild();
     const pos = place.position;
@@ -392,6 +400,7 @@ export function companion(dock, config, lines, hide) {
         !panel.contains(active));
     for (const n of [host, slot]) n.toggleAttribute("data-muted", mute);
     if (mute) {
+      stopGait();
       cancelAnimationFrame(frame);
       frame = 0;
       silence();
@@ -590,7 +599,11 @@ export function companion(dock, config, lines, hide) {
     if (lost || signal.aborted || !engine || p.mini || p.paused || mute) return;
     const still = quiet(),
       busy =
-        travel || drag || (t < until && action !== "sleep") || t < voiceUntil;
+        gait ||
+        travel ||
+        drag ||
+        (t < until && action !== "sleep") ||
+        t < voiceUntil;
     const fps = Math.min(
       config.fps,
       isSmall() ? 30 : 60,
@@ -615,7 +628,8 @@ export function companion(dock, config, lines, hide) {
       act("idle", "neutral", 0, 0);
     }
     step(t);
-    if (!travel) yaw *= Math.exp(-dt * 11);
+    if (!travel)
+      yaw += ((gait?.direction ?? 0) * 1.12 - yaw) * (1 - Math.exp(-dt * 14));
     if (!place.position) {
       const rect = actor.getBoundingClientRect();
       if (!rect.width || rect.top > innerHeight || rect.bottom < 0) return;
@@ -623,11 +637,11 @@ export function companion(dock, config, lines, hide) {
     const stats = engine.frame({
       time: clock,
       age: (t - since) / 1000,
-      phase: travel ? phase : undefined,
+      phase: gait ? sampleStride(t) : travel ? phase : undefined,
       dt: still ? 1 : dt,
       still,
-      action,
-      mood: emotion,
+      action: gait?.action ?? action,
+      mood: gait ? "determined" : emotion,
       voice: t < voiceUntil,
       x: lookX,
       y: lookY,
@@ -785,6 +799,7 @@ export function companion(dock, config, lines, hide) {
   );
   on(actor, "pointerdown", (e) => {
     if (!e.isPrimary || e.button !== 0) return;
+    if (gait) stopGait();
     activity();
     sound.unlock();
     travel = null;
@@ -919,7 +934,6 @@ export function companion(dock, config, lines, hide) {
       go(e.clientX, e.clientY);
   });
   function settled() {
-    scrollAt = 0;
     layout();
     if (mute || p.mini || p.paused) return;
     if (tour.active) {
@@ -957,38 +971,91 @@ export function companion(dock, config, lines, hide) {
     if (config.eggs && visited.size === Object.keys(topics).length)
       act("celebrate", "celebrating", 3);
   }
+  // Scroll is a temporary locomotion layer. It never overwrites a saved
+  // position or starts another render loop. Resume section reactions at rest.
+  function stopGait() {
+    if (!gait) return;
+    const origin = gait.origin;
+    gait = undefined;
+    actor.dataset.state = p.mini ? "mini" : action;
+    actor.dataset.emotion = emotion;
+    if (origin) move(origin);
+  }
+  // Spread a discrete wheel notch across a few frames. At a constant speed
+  // this tracks the same cadence, and the last step reaches its exact target.
+  function sampleStride(t) {
+    const f = clamp((t - gait.at) / 64, 0, 1);
+    return gait.from + (gait.phase - gait.from) * f;
+  }
+  function startGait(t) {
+    const origin = place.position;
+    const margin =
+      document.querySelector(".nav.container")?.getBoundingClientRect().left ||
+      0;
+    // Only the outer gutter stays free of moving text for an entire scroll.
+    // Where it can't fit, use the avatar space already reserved in the header.
+    if (margin >= place.width + 14) {
+      const y = origin?.[1] ?? innerHeight - place.height - 24;
+      move([8, y]);
+    } else move(undefined);
+    gait = {
+      origin,
+      at: t,
+      direction: 0,
+      speed: 0,
+      phase: 0,
+      from: 0,
+      action: null,
+    };
+  }
   on(
     window,
     "scroll",
     () => {
+      const y = Math.max(0, scrollY),
+        delta = y - scrollY0;
+      scrollY0 = y;
+      if (!delta) return;
       const t = now();
-      if (scrollAt && t - scrollAt < 50) return;
-      activity();
-      travel = null;
-      if (!tour.active) silence();
-      const delta = scrollY - scrollY0;
-      lookY = Math.sign(delta) * 0.8;
-      if (
-        Math.abs(delta) > 170 &&
-        (priority < 3 || now() >= until) &&
-        !tour.active
-      )
-        act("balance", "surprised", 2, 630);
-      scrollY0 = scrollY;
-      scrollAt = t;
-      if (
-        place.position &&
-        !(
-          innerWidth >= 1280 &&
-          place.position[0] + place.width < innerWidth / 2 - 580
-        )
-      )
-        actor.style.visibility = "hidden";
+      if (!settle && !tour.active) silence();
       clearTimeout(settle);
       settle = setTimeout(() => {
-        actor.style.visibility = "";
-        settled();
+        settle = 0;
+        if (!drag) settled();
       }, 160);
+      if (mute || drag || p.mini || p.paused || quiet() || !panel.hidden)
+        return;
+      activity();
+      if (travel) {
+        travel = null;
+        priority = 0;
+        act("idle", "neutral", 0, 0);
+      }
+      if (!gait) startGait(t);
+      const direction = Math.sign(delta);
+      const elapsed = gait.direction ? Math.max(1, t - gait.at) : 1000 / 60;
+      const speed = (Math.abs(delta) * 1000) / elapsed;
+      // Smooth only the walk/run switch. Every CSS pixel contributes to the
+      // stride, including high-frequency touch and inertial scroll events.
+      const blend =
+        gait.direction === direction ? 1 - Math.exp(-elapsed / 50) : 1;
+      gait.speed += (speed - gait.speed) * blend;
+      gait.from = sampleStride(t);
+      gait.at = t;
+      gait.direction = direction;
+      lookY = direction * 0.36;
+      lookX = direction * 0.45;
+      const fast = gait.speed > (gait.action === "run" ? 480 : 640);
+      const next = fast ? "run" : "walk";
+      const other = fast ? "walk" : "run";
+      gait.action = !disabled(next) ? next : !disabled(other) ? other : "idle";
+      gait.phase +=
+        (Math.abs(delta) * Math.PI) / clamp(innerHeight * 0.1, 64, 108);
+      if (actor.dataset.state !== gait.action) {
+        actor.dataset.state = gait.action;
+        actor.dataset.emotion = "determined";
+      }
+      request();
     },
     { passive: true },
   );
@@ -1005,8 +1072,10 @@ export function companion(dock, config, lines, hide) {
     open,
     stats: () => ({
       ...metrics,
-      state: action,
-      emotion,
+      state: gait?.action ?? action,
+      emotion: gait ? "determined" : emotion,
+      scrollPhase: gait?.phase ?? null,
+      scrollDirection: gait?.direction ?? 0,
       paused: p.paused,
       position: place.position?.slice(),
     }),
@@ -1045,7 +1114,6 @@ export function companion(dock, config, lines, hide) {
       release();
       host.remove();
       slot.remove();
-      tools.remove();
     },
   };
 }

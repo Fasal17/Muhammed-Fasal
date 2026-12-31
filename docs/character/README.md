@@ -6,7 +6,9 @@
 
 ## Try it
 
-Select **Mini Fasal** by the portrait. The first visit stays still until you opt in. Tap the model to react, try five quick taps, drag to reposition or hold for controls. The **Guide** button also opens these controls. Use Tab, Enter, arrow keys and Home to reach, operate and reposition the character. Escape closes the controls. Use Hide or toggle Mini Fasal off to remove it. On the quiz page the reactions work independently of the portfolio guide.
+Select **Mini Fasal** in the top bar beside the theme switch. The first visit stays still until you opt in. Tap the model to react, try five quick taps, drag to reposition or hold for controls. Choose **Limit motion** in the appearance settings to reduce movement. The system reduced-motion preference always takes priority. Use Tab, Enter, arrow keys and Home to reach, operate and reposition the character. Escape closes the controls. Use Hide or toggle Mini Fasal off to remove it. On the quiz page the reactions work independently of the portfolio guide.
+
+Scroll slowly to walk and quickly to run. The stride advances with the page distance, reverses facing when you scroll up and settles after 160 ms without scrolling. On pages with a clear left margin, the model stays in that margin. On smaller displays it uses the icon space beside the toggle. This keeps scrolling content and controls clear.
 
 Ask about WebSafeScan, projects, skills, experience, research, certifications, education, the résumé or contact details. The local guide matches words to published data. It has no connection to private drafts or any AI provider. **Show me around** starts a visitor-paced tour with pause, resume, previous, next, skip and exit. Browser speech requires an available local English voice. Audio is off initially.
 

@@ -71,6 +71,9 @@ html[data-theme="light"] :is(.mf-host, .mf-slot) {
   -webkit-touch-callout: none;
 }
 .mf-slot .mf-actor {
+  flex: none;
+  width: 44px;
+  height: 54px;
   position: relative;
 }
 .mf-actor canvas,
@@ -250,7 +253,7 @@ html[data-theme="light"] :is(.mf-host, .mf-slot) {
 }
 .mf-host[data-muted] .mf-actor,
 .mf-slot[data-muted] .mf-actor,
-html:has(dialog[open]) :is(.mf-host, .mf-slot, .mf-tools) {
+html:has(dialog[open]) :is(.mf-host, .mf-slot) {
   visibility: hidden;
 }
 @media (max-width: 900px) {

@@ -24,18 +24,12 @@
   root.classList.toggle("quiet", get("quiet"));
   const home = $("#home");
   const dock = make(
-    home ? $(".hero-image-wrap") : $("#quiz-intro").parentNode,
+    $(".nav-actions"),
     "dock",
-    '<button aria-pressed="false" class="guide">Mini Fasal</button><button class="effects">Reduce effects</button>',
+    '<button type="button" aria-pressed="false" class="guide" title="Enable Mini Fasal">Mini Fasal</button>',
   );
-  const effects = $(".effects");
-  effects.ariaPressed = String(get("quiet"));
-  effects.onclick = () => {
-    const v = root.classList.toggle("quiet");
-    save("quiet", v);
-    effects.ariaPressed = String(v);
-    document.dispatchEvent(new Event("quiet"));
-  };
+  // Keep the companion next to the theme switch on both pages.
+  dock.parentElement.prepend(dock);
   let guide,
     generation = 0;
   const button = $(".guide");

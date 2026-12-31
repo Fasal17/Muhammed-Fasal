@@ -22,7 +22,7 @@ python -m http.server 8102 --bind 127.0.0.1 --directory "$OUT"
 
 Visit the project path `/Muhammed-Fasal/`. To serve at root, point the server at the generated subdirectory. The original raw checkout supports dynamic JSON loading too. **Never serve the checkout as a deployment directory.** For testing a PR, substitute the independently trusted PR base SHA. A changed base with different originals must stop the build for review. Do not refresh qa/base.sha.
 
-Select a star to read a case. Copy the Case link URL from its dialog. Back and Escape close cases. Enable Mini Fasal next to the portrait, or use Reduce effects. The Lab provides guided exercises, an optional fixed-command terminal and a link to the original quiz. No service worker or PWA is installed.
+Select a star to read a case. Copy the Case link URL from its dialog. Back and Escape close cases. Enable Mini Fasal in the top bar. Hold the character or press Enter while focused on it to open the guide and motion settings. The Lab provides guided exercises, an optional fixed-command terminal and a link to the original quiz. No service worker or PWA is installed.
 
 ## Command Center
 
