@@ -5,6 +5,12 @@ import os, re
 import hashlib, subprocess, sys, json, shutil
 
 
+sys.path.insert(0, str(Path("private").resolve()))
+from center.character_config import read_config
+
+read_config()
+
+
 def git(*args):
     return subprocess.check_output(["git", *args])
 
@@ -31,10 +37,17 @@ code = {
     for n in ["content-loader", "content-renderer", "portfolio"]
 }
 html = {"index.html", "game.html"}
-new = {
-    "assets/experience/" + n
-    for n in "sky.css orbit.js mini.js mini.svg lab.js signals.js".split()
-} | {"lab.html"}
+new = (
+    {
+        "assets/experience/" + n
+        for n in "sky.css orbit.js mini.js mini.svg lab.js signals.js".split()
+    }
+    | {"lab.html"}
+    | {
+        "assets/character/" + n
+        for n in "mini-fasal.glb mini-fasal-low.glb three.js motion.js companion.js companion.css preferences.js place.js figure.js menu.js guide.js settings.json thoughts.json".split()
+    }
+)
 public = {
     n for n in expected if not n.startswith(("docs/", "scripts/")) and n != "README.md"
 } | new
@@ -69,7 +82,9 @@ for n in (
     - new
 ):
     assert (
-        n.startswith(("qa/", "private/", ".github/workflows/", "docs/"))
+        n.startswith(
+            ("qa/", "tools/character/", "private/", ".github/workflows/", "docs/")
+        )
         or n == ".gitignore"
     ), n
 out.mkdir(parents=True)

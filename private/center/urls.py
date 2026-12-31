@@ -1,4 +1,5 @@
 from django.urls import path
+from .character import studio
 from .services import comparisons
 from .monitor import alerts, poll_github
 from django.http import FileResponse
@@ -41,7 +42,7 @@ from .services import (
     DEFAULTS,
 )
 
-pages = "Overview Edit Inbox AI Analytics Performance Deployment Media Appearance Activity Settings".split()
+pages = "Overview Edit Character Inbox AI Analytics Performance Deployment Media Appearance Activity Settings".split()
 
 
 def configured(k):
@@ -104,7 +105,7 @@ def rejected(reason="Content locked", status=403):
 
 
 @never_cache
-def dashboard(r, page="Overview"):
+def dashboard(r, page="Overview", file=None):
     if page not in pages:
         return HttpResponse(status=404)
     p = r.POST
@@ -135,6 +136,8 @@ def dashboard(r, page="Overview"):
                     return redirect("/")
         Audit.objects.create(actor="Unknown", action="Login", outcome="Denied")
         return render(r, "login.html", {"failed": True}, status=403)
+    if page == "Character" and p.get("action") != "logout":
+        return studio(r, file)
     key = p.get("key", r.GET.get("key", "profile"))
     if page == "Appearance":
         key = "appearance"
@@ -316,5 +319,6 @@ def dashboard(r, page="Overview"):
 urlpatterns = [
     path("receive/<str:kind>/", receive),
     path("", dashboard),
+    path("Character/assets/<str:file>", dashboard, {"page": "Character"}),
     path("<str:page>/", dashboard),
 ]

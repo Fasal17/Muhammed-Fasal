@@ -246,3 +246,42 @@ class CenterTests(TestCase):
             self.assertFalse(reserve())
             os.environ["AI_DAILY_USD"] = "NaN"
             self.assertFalse(reserve())
+
+
+@override_settings(OWNER="owner")
+class CharacterTests(TestCase):
+    def test_editor(self):
+        import json
+        from .character_config import read_config
+
+        path = "/Character/"
+        data = read_config()
+        form = dict(
+            action="save", config=json.dumps(data), sha=fingerprint(data), version="0"
+        )
+        user = get_user_model().objects.create_superuser(
+            "owner", password="testing-only"
+        )
+        self.client.force_login(user)
+        self.assertEqual(self.client.post(path, form).status_code, 403)
+        device = TOTPDevice.objects.create(user=user)
+        self.client.post(
+            "/", dict(password="testing-only", otp=str(totp(device.bin_key)).zfill(6))
+        )
+        self.assertEqual(self.client.get(path + "assets/settings.py").status_code, 404)
+        for key, value in [
+            ("fps", 120),
+            ("sources", ["private"]),
+            ("token", "no"),
+            ("accent", "url(unsafe)"),
+        ]:
+            bad = read_config()
+            bad["settings"][key] = value
+            self.assertEqual(
+                self.client.post(path, dict(form, config=json.dumps(bad))).status_code,
+                400,
+            )
+        self.assertEqual(self.client.post(path, form).status_code, 302)
+        self.assertEqual(self.client.post(path, form).status_code, 409)
+        self.assertEqual(Revision.objects.count(), 1)
+        self.assertEqual(read_config(), data)

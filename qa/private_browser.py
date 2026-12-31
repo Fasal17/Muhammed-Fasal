@@ -40,7 +40,10 @@ with tempfile.TemporaryDirectory() as tmp:
     try:
         time.sleep(1)
         with sync_playwright() as pw:
-            b = pw.chromium.launch(executable_path=shutil.which("chromium"))
+            b = pw.chromium.launch(
+                executable_path=shutil.which("chromium"),
+                args=["--enable-unsafe-swiftshader"],
+            )
             p = b.new_page()
             p.set_default_timeout(4000)
             p.route(
@@ -65,12 +68,42 @@ with tempfile.TemporaryDirectory() as tmp:
                 assert response.value.ok
                 p.keyboard.press("Escape")
             p.goto("http://127.0.0.1:8121/")
+            assert (
+                "text/javascript"
+                not in p.request.get(
+                    "http://127.0.0.1:8121/Character/assets/figure.js"
+                ).headers["content-type"]
+            )
             p.fill("[name=password]", password)
             p.fill("[name=otp]", str(totp(device.bin_key)).zfill(6))
             p.click("button")
             p.wait_for_selector("nav")
             if not os.getenv("TEST_SIGNALS"):
-                p.screenshot(path="docs/evidence/center.png")
+                p.click('nav a[href="/Character/"]')
+                p.wait_for_function(
+                    "document.querySelector('#clip').length===6", timeout=12000
+                )
+                p.select_option("#face", "excited")
+                p.select_option("#clip", "Dance")
+                p.click("#play")
+                p.wait_for_timeout(400)
+                p.screenshot(path="docs/character/center.png")
+                p.click("#device")
+                p.wait_for_function(
+                    "document.querySelector('#preview.mobile canvas').width>0"
+                )
+                p.fill("#field-name", "QA Guide")
+                p.click("button[value=save]")
+                p.wait_for_selector("text=PRIVATE REVISION 1")
+                assert (
+                    p.request.get(
+                        "http://127.0.0.1:8121/Character/?export=settings"
+                    ).json()["name"]
+                    == "QA Guide"
+                )
+                p.set_viewport_size(dict(width=320, height=740))
+                assert p.evaluate("document.documentElement.scrollWidth<=innerWidth")
+                p.click('a[href="/"]')
             p.click('nav a[href="/Edit/"]')
             p.fill("textarea", "Private QA proposal")
             p.click("button[value=save]")
