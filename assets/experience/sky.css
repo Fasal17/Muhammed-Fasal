@@ -452,3 +452,9 @@ body:has(#quiz-intro) .cursor-ring {
 body:has(#quiz-intro) {
   cursor: auto;
 }
+.guide:before{content:"";display:inline-block;vertical-align:middle;width:25px;height:31px;margin-right:5px;background:center/contain no-repeat url(./mini.svg)}
+.guide[aria-pressed=true]:before,.mf-slot:empty{display:none}
+@media(max-width:900px){
+  html.galaxy{scroll-padding-block:72px calc(72px + env(safe-area-inset-bottom))}
+  .dock button{scroll-margin-block:12px}
+}

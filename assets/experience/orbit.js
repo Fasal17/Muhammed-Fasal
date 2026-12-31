@@ -36,20 +36,65 @@
     effects.ariaPressed = String(v);
     document.dispatchEvent(new Event("quiet"));
   };
-  let guide;
-  async function enable(v) {
-    save("mini", v);
-    $(".guide").ariaPressed = String(v);
-    if (!v) {
-      guide?.();
-      guide = null;
-      return;
-    }
-    const { start } = await import("./mini.js");
-    if (!guide && $(".guide").ariaPressed === "true") guide = start(dock);
+  let guide,
+    generation = 0;
+  const button = $(".guide");
+  function hide() {
+    generation++;
+    save("mini", false);
+    button.ariaPressed = "false";
+    guide?.destroy();
+    guide = null;
+    button.title = "Enable Mini Fasal";
   }
-  $(".guide").onclick = () => enable($(".guide").ariaPressed !== "true");
-  if (get("mini")) enable(true);
+  async function show() {
+    if (guide) {
+      guide.minimize(false);
+      return true;
+    }
+    const token = ++generation;
+    button.ariaPressed = "true";
+    try {
+      const { prepare } = await import("./mini.js");
+      const create = await prepare();
+      if (generation !== token) return false;
+      if (!create) {
+        hide();
+        button.hidden = true;
+        return false;
+      }
+      guide = create(dock, hide);
+      save("mini", true);
+      button.title = "Hide Mini Fasal";
+      return true;
+    } catch {
+      if (generation === token) {
+        hide();
+        button.title = "Mini Fasal unavailable · Retry";
+      }
+      return false;
+    }
+  }
+  button.onclick = () => (button.ariaPressed === "true" ? hide() : show());
+  window.MiniFasal = Object.freeze({
+    show,
+    hide,
+    destroy: hide,
+    pause: () => guide?.pause(true),
+    resume: () => guide?.pause(false),
+    ...Object.fromEntries(
+      "stats open minimize wave smile walkTo runTo lookAt pointAt setEmotion playAnimation say think setOutfit setQuality startTour stopTour resetPosition"
+        .split(" ")
+        .map((k) => [k, (...args) => guide?.[k](...args) ?? false]),
+    ),
+  });
+  if (get("mini")) {
+    if (home)
+      document.addEventListener("portfolio:content-ready", show, {
+        once: true,
+      });
+    else show();
+  }
   if (!home) return;
   root.classList.add("galaxy");
   make($(".nav"), "launch", '<a href="lab.html">✦ Security Lab</a>');

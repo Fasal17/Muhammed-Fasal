@@ -645,6 +645,20 @@ for (const low of [false, true]) {
   g.setAttribute("skinIndex", new T.Uint16BufferAttribute(indices, 4));
   g.setIndex(faces);
   g.computeVertexNormals();
+  // Relative lip-corner and vowel shapes. The jaw and lid bones remain independent.
+  g.morphTargetsRelative = true;
+  const mouth = joints.indexOf(bones.Mouth);
+  g.morphAttributes.position = ["Frown", "Purse"].map((name) => {
+    const delta = new T.Float32BufferAttribute(new Float32Array(pos.length), 3);
+    delta.name = name;
+    for (let i = 0; i < delta.count; i++) {
+      if (indices[4 * i] !== mouth) continue;
+      const x = pos[i * 3];
+      if (name === "Frown") delta.setY(i, -2.25 * x * x);
+      else delta.setXYZ(i, -0.25 * x, -1.1 * x * x, 0.024);
+    }
+    return delta;
+  });
   const mesh = new T.SkinnedMesh(
     g,
     new T.MeshStandardMaterial({
