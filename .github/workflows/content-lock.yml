@@ -1,0 +1,43 @@
+name: Content lock
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      BASE: ${{ github.event.pull_request.base.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - run: |
+          pip install -r private/requirements.txt playwright==1.62.0
+          python -m playwright install --with-deps chromium
+          npm install --prefix /tmp/qa axe-core@4.14.1
+      - run: |
+          node scripts/validate-content.js
+          mkdir /tmp/original
+          git archive "$BASE" | tar -x -C /tmp/original
+          python qa/build.py "$BASE" /tmp/public/Muhammed-Fasal
+          python -m http.server 8101 --bind 127.0.0.1 -d /tmp/original &
+          python -m http.server 8102 --bind 127.0.0.1 -d /tmp/public &
+          python -m http.server 8103 --bind 127.0.0.1 -d /tmp/public/Muhammed-Fasal &
+          python qa/render.py http://127.0.0.1:8101/ before
+          python qa/render.py http://127.0.0.1:8103/ after
+          python qa/smoke.py http://127.0.0.1:8102/Muhammed-Fasal/
+          python qa/interaction.py http://127.0.0.1:8103/
+          python qa/failure.py http://127.0.0.1:8103/
+          export DJANGO_SECRET_KEY="$(openssl rand -hex 48)"
+          python qa/private_browser.py
+          cd private
+          python manage.py makemigrations --check --dry-run
+          python manage.py test

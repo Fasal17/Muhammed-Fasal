@@ -1,0 +1,5 @@
+<!doctype html><html lang="en"><title>Owner sign in</title>{% include 'style.html' %}
+<form method="post" class="login">{% csrf_token %}<small>MF / PRIVATE</small><h1>Command Center</h1>
+{% if failed %}<p role="alert">Access denied. Check password and authenticator.</p>{% endif %}
+<label>Owner password<input type="password" name="password" autocomplete="current-password" required></label>
+<label>Authenticator code<input name="otp" inputmode="numeric" pattern="[0-9]{6}" autocomplete="one-time-code" required></label><button>Sign in</button></form></html>
