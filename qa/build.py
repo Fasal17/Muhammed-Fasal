@@ -97,7 +97,10 @@ for n in public:
         verify(n, p.read_bytes())
 (out / "fallback.json").write_text(
     json.dumps(
-        {p.stem: json.loads(p.read_text()) for p in (out / "content").glob("*.json")}
+        {
+            p.stem: json.loads(p.read_text())
+            for p in sorted((out / "content").glob("*.json"))
+        }
     )
 )
 path = out / "index.html"
@@ -114,13 +117,18 @@ inline = (
     + snapshot.replace("<", r"\u003c")
     + "</script>"
 )
+# A branch served directly by Pages can receive CMS updates independently
+# of this builder. Keep the prerender, but read the published JSON at runtime.
+if os.getenv("LIVE_CONTENT") == "1":
+    inline = ""
 path.write_text(
     path.read_text().replace(image, picture).replace("</head>", inline + "</head>")
 )
 
 
 def artifact():
-    return path.read_text().replace(picture, image).replace(inline, "").encode()
+    html = path.read_text().replace(picture, image)
+    return (html.replace(inline, "") if inline else html).encode()
 
 
 verify("index.html", artifact())

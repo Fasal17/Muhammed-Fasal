@@ -1,3 +1,5 @@
+from ipaddress import ip_address
+
 from django.urls import path
 from .character import studio
 from .services import comparisons
@@ -45,6 +47,18 @@ from .services import (
 pages = "Overview Edit Character Inbox AI Analytics Performance Deployment Media Appearance Activity Settings".split()
 
 
+def client_address(request):
+    peer = request.META.get("REMOTE_ADDR", "")
+    # Compose binds Gunicorn exclusively to the local Caddy proxy. Caddy
+    # replaces forwarded headers, so only a single, valid address is expected.
+    if os.getenv("LOCAL_PROXY") == "1" and peer in {"127.0.0.1", "::1"}:
+        try:
+            return str(ip_address(request.META.get("HTTP_X_FORWARDED_FOR", "")))
+        except ValueError:
+            pass
+    return peer
+
+
 def configured(k):
     return os.getenv(k) == "1" and bool(settings.PUBLIC)
 
@@ -58,7 +72,7 @@ def receive(r, kind):
         or r.COOKIES.get(settings.SESSION_COOKIE_NAME)
     ):
         return HttpResponse(status=403)
-    ip = r.META.get("REMOTE_ADDR", "")
+    ip = client_address(r)
     if not limit(kind + ip, 4 if kind == "contact" else 100):
         return HttpResponse(status=429)
     p = r.POST
@@ -119,7 +133,7 @@ def dashboard(r, page="Overview", file=None):
             return render(r, "login.html", {})
         if "otp" not in p:
             return HttpResponse(status=403)
-        if not limit("login" + r.META.get("REMOTE_ADDR", ""), 6, 300):
+        if not limit("login" + client_address(r), 6, 300):
             return HttpResponse(status=429)
         user = authenticate(r, username=settings.OWNER, password=p.get("password", ""))
         if user and user.is_superuser:

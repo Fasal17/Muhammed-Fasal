@@ -64,7 +64,13 @@
     (profile.socialLinks || []).filter((item) => item.published !== false).forEach((item) => { const link = appendLink(social, item.label, item.url, '', { external: true }); if (link) link.append(document.createTextNode(' '), el('span', '', '↗')); });
     target.append(eyebrow, heading, role, el('p', 'hero-summary', profile.shortDescription), actions, social);
     const image = document.querySelector('#hero-image');
-    if (image && profile.profileImage) { image.src = assetUrl(profile.profileImage); image.alt = profile.profileImageAlt || profile.fullName || ''; }
+    if (image && profile.profileImage) {
+      const url = assetUrl(profile.profileImage);
+      const source = image.closest('picture[data-original]')?.querySelector('source');
+      if (source && new URL(source.srcset, document.baseURI).href !== new URL(url, document.baseURI).href) source.srcset = url;
+      image.src = url;
+      image.alt = profile.profileImageAlt || profile.fullName || '';
+    }
     const caption = document.querySelector('#hero-caption'); if (caption) caption.replaceChildren(el('span'), document.createTextNode(` ${profile.availability || ''}`));
     const tools = document.querySelector('#tool-strip'); if (tools) { tools.replaceChildren(); (profile.tools || []).forEach((tool) => tools.append(el('span', '', tool))); }
   }

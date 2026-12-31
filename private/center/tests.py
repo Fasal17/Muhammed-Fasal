@@ -285,3 +285,19 @@ class CharacterTests(TestCase):
         self.assertEqual(self.client.post(path, form).status_code, 409)
         self.assertEqual(Revision.objects.count(), 1)
         self.assertEqual(read_config(), data)
+
+
+class ProxyAddressTests(TestCase):
+    def test_proxy_boundary(self):
+        from django.test import RequestFactory
+        from .urls import client_address
+
+        request = RequestFactory().get("/", HTTP_X_FORWARDED_FOR="192.0.2.11")
+        with patch.dict(os.environ, LOCAL_PROXY="0"):
+            self.assertEqual(client_address(request), "127.0.0.1")
+        with patch.dict(os.environ, LOCAL_PROXY="1"):
+            self.assertEqual(client_address(request), "192.0.2.11")
+            request.META["HTTP_X_FORWARDED_FOR"] = "192.0.2.12, 192.0.2.11"
+            self.assertEqual(client_address(request), "127.0.0.1")
+            request.META.update(REMOTE_ADDR="192.0.2.13", HTTP_X_FORWARDED_FOR="192.0.2.14")
+            self.assertEqual(client_address(request), "192.0.2.13")
